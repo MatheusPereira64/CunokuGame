@@ -48,7 +48,8 @@ jobs:
 
   e2e:
     name: E2E · partida contra bots
-    runs-on: ubuntu-latest
+    # Playwright 1.56 não instala o Chromium no Ubuntu 26.04 (o ubuntu-latest atual)
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
