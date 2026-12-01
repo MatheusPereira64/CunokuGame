@@ -14,6 +14,7 @@ import { PlayerSeat } from "@/components/game/PlayerSeat";
 import { CenterPile } from "@/components/game/CenterPile";
 import { MyArea } from "@/components/game/MyArea";
 import { GameOverModal } from "@/components/game/GameOverModal";
+import { MatchEndBar } from "@/components/game/MatchEndBar";
 import { EmotePicker } from "@/components/game/EmotePicker";
 import { RulesCheatSheet } from "@/components/game/RulesCheatSheet";
 import { AbilityTargeting } from "@/components/game/AbilityTargeting";
@@ -238,8 +239,9 @@ function StatusLine({
   const currentName = gameState.players[gameState.currentPlayerIndex]?.name ?? "";
   const textSize = cx(isCompact, "text-[10px]", "text-sm");
   const secondsLeft = turnSecondsLeft(gameState.turnDeadline);
-  const message =
-    graceSeconds != null && graceName ? (
+  const message = gameState.winnerId ? (
+      <span className={cn("shrink-0 rounded-full bg-yellow-400 px-2 py-0.5 font-bold text-yellow-950", textSize)}>{t("game.gameOver")}</span>
+    ) : graceSeconds != null && graceName ? (
       <span className={cn("truncate font-bold text-amber-300", textSize)}>
         {t("reconnect.turn", { name: graceName, seconds: String(graceSeconds) })}
       </span>
@@ -640,7 +642,9 @@ export function ActiveTable(props: {
   const opponents = opponentsInTurnOrder(gameState.players, props.playerId);
   const graceSeconds = graceLeft(gameState.reconnectDeadline);
   const graceName = gameState.players.find((p) => p.id === gameState.reconnectPlayerId)?.name ?? "";
-  const currentTurnPlayerId = gameState.players[gameState.currentPlayerIndex]?.id;
+  const currentTurnPlayerId = gameState.winnerId ? undefined : gameState.players[gameState.currentPlayerIndex]?.id;
+  // Desafio diário vale uma tentativa por dia; quem só assiste não recomeça a mesa dos outros
+  const onRematch = gameState.dailyDay || props.spectating ? undefined : props.onRematch;
   return (
     <TargetingSpreadContext.Provider value={targetingSpread(props.abilityOpen, gameState, props.playerId)}>
     <div className={cn("min-h-[100dvh] bg-neutral-900 text-white relative overflow-hidden flex flex-col pwa-safe game-landscape", props.cunokuCaller && "cunoku-shake")}>
@@ -710,6 +714,9 @@ export function ActiveTable(props: {
           <PowerTips gameState={gameState} playerId={props.playerId} isMyTurn={props.isMyTurn} />
         </>
       ) : null}
+      {gameState.winnerId && !props.gameOverOpen ? (
+        <MatchEndBar compact={isCompact} onRematch={onRematch} onShowResult={() => props.onGameOverOpenChange(true)} />
+      ) : null}
       {gameState.winnerId ? (
         <GameOverModal
           open={props.gameOverOpen}
@@ -720,7 +727,7 @@ export function ActiveTable(props: {
           isOffline={props.isOffline}
           reward={props.matchReward}
           onBackHome={props.onBackHome}
-          onRematch={gameState.dailyDay ? undefined : props.onRematch}
+          onRematch={onRematch}
           dailyDay={gameState.dailyDay ?? undefined}
           newFeats={props.newFeats}
         />

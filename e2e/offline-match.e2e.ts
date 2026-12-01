@@ -40,5 +40,21 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
   await expect(gameOver).toBeVisible();
   await expect(page.getByRole("dialog").getByText(/O vencedor é/)).toBeVisible();
   expect(turns).toBeGreaterThan(2);
+
+  // Fechando o resultado, a mesa continua com "Jogar de novo" e "Ver resultado"
+  await page.keyboard.press("Escape");
+  const endBar = page.getByRole("region", { name: "Fim de Jogo" });
+  await expect(endBar).toBeVisible();
+  await expect(page.getByText("Fim de Jogo", { exact: true }).first()).toBeVisible();
+  await endBar.getByRole("button", { name: "Ver resultado" }).click();
+  await expect(gameOver).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Jogar de novo começa outra partida contra os mesmos bots
+  const firstUrl = page.url();
+  await endBar.getByRole("button", { name: "Jogar de novo" }).click();
+  await expect(page).not.toHaveURL(firstUrl);
+  await expect(page.getByText(/Rodada 1\b/)).toBeVisible();
+  await expect(endBar).toBeHidden();
   expect(errors).toEqual([]);
 });

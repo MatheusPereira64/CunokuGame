@@ -515,7 +515,8 @@ export default function Game() {
   }, [gameState?.isFinalRound, gameState?.finalRoundDeclarerId]);
 
   const me = gameState?.players.find((p) => p.id === playerId);
-  const isMyTurn = gameState?.players[gameState.currentPlayerIndex]?.id === playerId;
+  // Partida encerrada não tem mais vez de ninguém (sem destaque, aviso de tempo ou ações)
+  const isMyTurn = !gameState?.winnerId && gameState?.players[gameState.currentPlayerIndex]?.id === playerId;
   const phase = gameState?.turnPhase;
 
   // Som suave quando o turno passa a ser meu
