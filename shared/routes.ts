@@ -120,6 +120,17 @@ export const api = {
     match: { method: 'POST' as const, path: '/api/rank/metrics/match' },
     summary: { method: 'GET' as const, path: '/api/rank/metrics/summary' },
   },
+  friends: {
+    /** Amigos, pedidos recebidos e enviados */
+    list: { method: 'GET' as const, path: '/api/rank/friends' },
+    add: { method: 'POST' as const, path: '/api/rank/friends/add' },
+    remove: { method: 'POST' as const, path: '/api/rank/friends/remove' },
+    invite: { method: 'POST' as const, path: '/api/rank/friends/invite' },
+    /** Liga da semana só entre você e seus amigos */
+    week: { method: 'GET' as const, path: '/api/rank/friends/week' },
+    /** App aberto (e sala de espera): devolve convites recebidos */
+    presence: { method: 'POST' as const, path: '/api/rank/presence' },
+  },
   profile: {
     view: {
       method: 'GET' as const,

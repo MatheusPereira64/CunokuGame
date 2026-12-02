@@ -1,5 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import { METRICS_TABLE_SQL } from "./metrics";
+import { FRIENDS_TABLES_SQL } from "./friendsService";
 
 /** Tabela das salas; o servidor Node e o Worker criam igual. */
 export const CREATE_ROOMS_TABLE: SQL = sql`
@@ -61,6 +62,8 @@ export const RANK_SCHEMA_STATEMENTS: readonly SQL[] = [
   `,
   // Métricas anônimas (contadores por dia)
   METRICS_TABLE_SQL,
+  // Amigos entre contas, presença online e convites para a sala
+  ...FRIENDS_TABLES_SQL,
 ];
 
 /** Roda as instruções em sequência (cada uma depende da anterior). */

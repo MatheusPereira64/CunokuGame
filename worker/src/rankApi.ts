@@ -12,6 +12,8 @@ import {
   updateRankProfile,
 } from "../../shared/rankService";
 import { createDb, ensureSchema } from "./db";
+import { handleFriendsApi } from "../../shared/friendsApi";
+import { createCompetitionStore } from "./storage";
 import type { Env } from "./env";
 import { corsHeaders } from "./cors";
 
@@ -70,8 +72,17 @@ const RANK_ROUTES: Record<string, RouteHandler> = {
   ),
 };
 
-async function dispatchRankRoute(request: Request, db: RankDb, path: string, method: string, json: RankJson): Promise<Response | null> {
+async function dispatchRankRoute(request: Request, env: Env, db: RankDb, path: string, method: string, json: RankJson): Promise<Response | null> {
   const ctx: RouteCtx = { request, db, json, token: bearerToken(request.headers.get("authorization")) };
+  const friends = await handleFriendsApi({
+    db,
+    method,
+    path,
+    token: ctx.token,
+    readBody: () => request.json(),
+    getWeekResults: (week) => createCompetitionStore(env).getResultsForWeek(week),
+  });
+  if (friends) return json(friends.body, friends.status);
   const handler = RANK_ROUTES[`${method} ${path}`];
   if (handler) return handler(ctx);
   if (method === "GET" && path.startsWith(api.profile.view.path)) {
@@ -97,7 +108,7 @@ export async function handleRankApi(request: Request, env: Env, path: string, me
   }
 
   try {
-    const handled = await dispatchRankRoute(request, db, path, method, json);
+    const handled = await dispatchRankRoute(request, env, db, path, method, json);
     if (handled) return handled;
   } catch (err: any) {
     return json({ message: err?.message || "Invalid input" }, 400);

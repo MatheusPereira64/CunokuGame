@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { FriendsDialog } from "@/components/FriendsDialog";
 import { createTutorialGame } from "@/utils/tutorialGame";
 import { OfflineNotice } from "@/components/OfflineNotice";
 import { useLocation } from "wouter";
@@ -339,6 +340,7 @@ export default function Home() {
         <InstallAppButton compact={isLandscapeMenu} />
         <AppInviteDialog />
         <HistoryDialog compact={isLandscapeMenu} />
+        <FriendsDialog compact={isLandscapeMenu} />
         <LeaderboardDialog compact={isLandscapeMenu} />
         <div className="relative shrink-0">
           {showNameHint && (

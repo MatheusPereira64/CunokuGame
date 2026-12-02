@@ -25,6 +25,7 @@ import {
   type RoomSessionData,
 } from "./roomHandlers";
 import { ensureRankSchema } from "./rankEnsure";
+import { handleFriendsApi } from "@shared/friendsApi";
 import { matchMetricSchema, metricKeysForMatch, metricsSummary, recordMetrics } from "@shared/metrics";
 import { getMatchmaker } from "./matchmaking";
 import {
@@ -185,6 +186,26 @@ export function registerRoutes(
       const result = await loginRankPlayer(db, input);
       if ("error" in result) return res.status(result.status).json({ message: result.error });
       res.json(result);
+    } catch (err: any) {
+      res.status(400).json({ message: err?.message || "Invalid input" });
+    }
+  });
+
+  // Amigos entre contas e presença online (mesma lógica do Worker, em shared/friendsApi)
+  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|presence)$/, async (req, res) => {
+    try {
+      const db = await ensureRankSchema();
+      if (!db) return res.status(503).json({ message: "Database unavailable" });
+      const out = await handleFriendsApi({
+        db,
+        method: req.method,
+        path: req.path,
+        token: bearerToken(req.header("authorization")),
+        readBody: async () => req.body,
+        getWeekResults: (week) => competitionStore.getResultsForWeek(week),
+      });
+      if (!out) return res.status(404).json({ message: "Not found" });
+      res.status(out.status).json(out.body);
     } catch (err: any) {
       res.status(400).json({ message: err?.message || "Invalid input" });
     }

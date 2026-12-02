@@ -14,6 +14,7 @@ import { loadTableTheme, subscribeTableTheme } from "@/lib/tableTheme";
 import { audioManager } from "@/utils/audioManager";
 import { emptySeatCount } from "./helpers";
 import { FriendsInvite } from "./FriendsInvite";
+import { AccountFriendsCall } from "./AccountFriendsCall";
 
 interface WaitingRoomProps {
   roomCode: string;
@@ -137,6 +138,9 @@ function InviteOptions({
       {onInviteFriend && (
         <FriendsInvite inRoom={players.map((p) => p.name)} compact={isLandscape} onInvite={onInviteFriend} />
       )}
+
+      {/* Rede local não passa pelo servidor: chamar amigo da conta só faz sentido online */}
+      {!isLan && <AccountFriendsCall roomCode={roomCode} inRoom={players.map((p) => p.name)} compact={isLandscape} />}
 
       {isLan && lanJoinUrl && (
         <div className={cn("rounded-xl border border-white/20 bg-black/30", fit(isLandscape, "mt-2 p-2", "mb-4 p-3"))}>
