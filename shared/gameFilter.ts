@@ -16,6 +16,7 @@ function hiddenCard(id: string): Card {
 export function filterGameStateForPlayer(state: GameState, playerId: string): GameState {
   const filteredState: GameState = structuredClone(state);
   delete filteredState.seed;
+  delete filteredState.botSeen;
 
   filteredState.deck = filteredState.deck.map((_, i) => hiddenCard(`hidden-deck-${i}`));
 

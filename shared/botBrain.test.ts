@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Card, GameState, Player } from "./schema";
-import { decideBotFinish, estimatedHandScore, UNKNOWN_CARD_ESTIMATE } from "./botBrain";
+import { decideBotFinish, decideBotTurn, estimatedHandScore, UNKNOWN_CARD_ESTIMATE } from "./botBrain";
+import { rememberAbilityReveal, seenCardsOf } from "./botMemory";
+import { applyWind } from "./cardPowers";
+import { filterGameStateForPlayer } from "./gameFilter";
 
 function card(rank: Card["rank"], value: number, id: string): Card {
   return { id, suit: "spades", rank, value, isFaceUp: false };
@@ -113,5 +116,83 @@ describe("memória do bot", () => {
     const bot = player("bot", [9, 9, 9, 9], []);
     const s = state(bot, { turnPhase: "action", drawnCard: card("K", 0, "drawn") });
     expect(decideBotTurn(s, 0, "medium")).toEqual({ type: "replace_card", handIndex: 0 });
+  });
+});
+
+describe("bot difícil lembra o que viu dos oponentes", () => {
+  const drawn = (rank: Card["rank"], value: number): Partial<GameState> => ({
+    turnPhase: "action",
+    drawnCard: card(rank, value, `drawn-${rank}`),
+  });
+
+  it("guarda a carta espiada com 5/6 e a mão inteira com o Rei", () => {
+    const s = state(player("bot", [5, 5, 5, 5], []), {}, [player("rival", [1, 2, 3, 4], [])]);
+    rememberAbilityReveal(s, "bot", "5", "rival", 2);
+    expect(seenCardsOf(s, "bot", "rival")).toEqual([{ index: 2, value: 3, id: "rival-2" }]);
+    rememberAbilityReveal(s, "bot", "K", "rival");
+    expect(seenCardsOf(s, "bot", "rival")).toHaveLength(4);
+  });
+
+  it("só bots guardam memória, e o filtro nunca a manda para os jogadores", () => {
+    const human = { ...player("ana", [5, 5, 5, 5], []), isBot: false };
+    const s = state(human, {}, [player("rival", [1, 2, 3, 4], [])]);
+    rememberAbilityReveal(s, "ana", "K", "rival");
+    expect(s.botSeen).toBeUndefined();
+    const withBot = state(player("bot", [5, 5, 5, 5], []), {}, [player("rival", [1, 2, 3, 4], [])]);
+    rememberAbilityReveal(withBot, "bot", "K", "rival");
+    expect(filterGameStateForPlayer(withBot, "rival").botSeen).toBeUndefined();
+  });
+
+  it("com 5/6 espia uma carta ainda não vista do rival mais perigoso", () => {
+    const s = state(player("bot", [5, 5, 5, 5], []), drawn("5", 5), [
+      player("longe", [9, 9, 9, 9, 9], []),
+      player("perto", [1, 1], []),
+    ]);
+    rememberAbilityReveal(s, "bot", "5", "perto", 0);
+    expect(decideBotTurn(s, 0, "hard")).toEqual({ type: "use_ability", ability: "peek_opponent", targetPlayerId: "perto", targetCardIndex: 1 });
+  });
+
+  it("com 9/10 troca a pior carta conhecida pela carta baixa que viu no oponente", () => {
+    const s = state(player("bot", [10, 2, 5, 5], [0, 1]), drawn("9", 9), [player("rival", [6, 0, 8, 8], [])]);
+    rememberAbilityReveal(s, "bot", "5", "rival", 1);
+    expect(decideBotTurn(s, 0, "hard")).toEqual({
+      type: "use_ability",
+      ability: "swap",
+      targetPlayerId: "bot",
+      targetCardIndex: 0,
+      targetPlayerId2: "rival",
+      targetCardIndex3: 1,
+    });
+  });
+
+  it("não troca quando o ganho é pequeno", () => {
+    const s = state(player("bot", [4, 2, 5, 5], [0, 1]), drawn("9", 9), [player("rival", [6, 3, 8, 8], [])]);
+    rememberAbilityReveal(s, "bot", "5", "rival", 1);
+    expect(decideBotTurn(s, 0, "hard")).toEqual({ type: "discard_drawn" });
+  });
+
+  it("depois de um Vento na mão do rival, esquece as cartas dele", () => {
+    const s = state(player("bot", [10, 2, 5, 5], [0, 1]), drawn("9", 9), [player("rival", [6, 0, 8, 8], [])]);
+    rememberAbilityReveal(s, "bot", "K", "rival");
+    applyWind(s, "outro", s.players[1]!, () => 0.3);
+    expect(seenCardsOf(s, "bot", "rival")).toEqual([]);
+  });
+
+  it("a carta trazida numa troca conta como conhecida na estimativa", () => {
+    const s = state(player("bot", [10, 5, 5, 5], [0]), {}, [player("rival", [0, 8, 8, 8], [])]);
+    rememberAbilityReveal(s, "bot", "5", "rival", 0);
+    const [mine, theirs] = [s.players[0]!.hand[0]!, s.players[1]!.hand[0]!];
+    s.players[0]!.hand[0] = theirs;
+    s.players[1]!.hand[0] = mine;
+    delete s.players[0]!.knownCards["0"];
+    expect(estimatedHandScore(s, 0)).toBe(0 + 3 * UNKNOWN_CARD_ESTIMATE);
+  });
+
+  it("o rival que mostrou cartas baixas parece mais perigoso na hora de declarar", () => {
+    const bot = player("bot", [2, 2, 2, 2], [0, 1, 2, 3]);
+    const unseen = state(bot, {}, [player("rival", [0, 0, 0, 0], [])]);
+    const seen = structuredClone(unseen);
+    rememberAbilityReveal(seen, "bot", "K", "rival");
+    expect(declares(seen, "hard")).toBeLessThan(declares(unseen, "hard"));
   });
 });

@@ -1,4 +1,5 @@
 import { Card, GameState, Player, Rank, RANKS, SUITS } from "@shared/schema";
+import { rememberAbilityReveal } from "@shared/botMemory";
 import { seededRandom, stateRandom } from "@shared/seededRandom";
 
 import { randomFloat, randomInt, shuffleInPlace } from "@shared/secureRandom";
@@ -408,6 +409,7 @@ export class GameLogic {
       action.targetCardIndex3,
     );
     if (!abilityResult.success) return { newState };
+    rememberAbilityReveal(newState, playerId, abilityRank, action.targetPlayerId, action.targetCardIndex);
     this.logAbility(newState, playerIndex, abilityRank, action.targetPlayerId, abilityResult.swapInfo);
     newState.discardPile.push(newState.drawnCard);
     newState.drawnCard = null;

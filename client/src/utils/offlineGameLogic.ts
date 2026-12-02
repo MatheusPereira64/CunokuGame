@@ -1,4 +1,5 @@
 import { GameState, GameAction, Player } from "@shared/schema";
+import { rememberAbilityReveal } from "@shared/botMemory";
 import { BotPlayer } from "@/utils/botPlayer";
 import { randomFloat, randomInt, shuffleInPlace } from "@shared/secureRandom";
 import {
@@ -166,6 +167,7 @@ function useDrawnAbility(newState: GameState, player: Player, action: AbilityAct
   if (rank === "Joker") return useJoker(newState, player, action, playerId);
   if (abilityTouchesSealedCard(newState, rank, playerId, action)) return newState;
   if (!applyPlayerTargetAbility(newState, player, action, playerId, rank)) return newState;
+  rememberAbilityReveal(newState, playerId, rank, action.targetPlayerId, action.targetCardIndex);
   applyCardAbility(newState, player, action, playerId, rank);
   newState.discardPile.push(newState.drawnCard);
   newState.drawnCard = null;

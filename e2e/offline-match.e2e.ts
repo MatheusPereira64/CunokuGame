@@ -1,12 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-/** Evita o convite do app e as dicas de primeira partida, que cobririam a mesa. */
-async function dismissOverlays(page: Page) {
-  for (const name of ["Agora não", "Pular", "Não mostrar dicas", "Entendi"]) {
-    const button = page.getByRole("button", { name, exact: true });
-    if (await button.isVisible().catch(() => false)) await button.click().catch(() => undefined);
-  }
-}
+import { expect, test } from "@playwright/test";
+import { dismissOverlays, gameOverDialog } from "./helpers";
 
 test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
   const errors: string[] = [];
@@ -21,7 +14,7 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
 
   const deck = page.getByRole("button", { name: /BARALHO/ });
   const discard = page.getByRole("button", { name: "Descartar", exact: true });
-  const gameOver = page.getByRole("dialog").getByText("Fim de Jogo", { exact: true });
+  const gameOver = gameOverDialog(page);
   let turns = 0;
 
   // Na nossa vez: compra do baralho e descarta. Os bots jogam sozinhos até alguém declarar Cunoku

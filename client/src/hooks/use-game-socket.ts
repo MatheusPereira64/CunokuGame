@@ -87,7 +87,8 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
 
     const connect = () => {
       if (stopped) return;
-      const playerName = sessionStorage.getItem(`playerName_${roomCode}`) || `Player ${playerId.substring(0, 4)}`;
+      // Aba nova (app reaberto) não tem o nome da sala: vazio faz o servidor manter o nome do assento
+      const playerName = sessionStorage.getItem(`playerName_${roomCode}`) || "";
       ws = new WebSocket(wsUrl(roomCode));
       socketRef.current = ws;
 

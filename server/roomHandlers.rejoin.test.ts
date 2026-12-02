@@ -103,6 +103,28 @@ describe("reentrada na partida", () => {
     expect(sent.some((m) => (m as { type?: string }).type === "game_state")).toBe(true);
   });
 
+  it("app reaberto sem o nome guardado mantém o nome do assento", async () => {
+    const store = memoryStorage(playingRoom());
+    const messenger = createFilteringMessenger(
+      () => ({ open: true, send: () => undefined }),
+      () => ["p1"],
+    );
+    await handleJoinMessage(store, createEmptySession(), messenger, { code: "ABCD", playerId: "p1", name: "" }, () => undefined, () => undefined);
+    expect(store.room.gameState?.players[0]?.name).toBe("Ana");
+  });
+
+  it("na sala de espera, reentrar sem nome não apaga o nome já conhecido", async () => {
+    const store = memoryStorage({ ...playingRoom(), status: "waiting", gameState: null });
+    const session = createEmptySession();
+    session.playerNames.set("p1", "Ana");
+    const messenger = createFilteringMessenger(
+      () => ({ open: true, send: () => undefined }),
+      () => ["p1"],
+    );
+    await handleJoinMessage(store, session, messenger, { code: "ABCD", playerId: "p1", name: "" }, () => undefined, () => undefined);
+    expect(session.playerNames.get("p1")).toBe("Ana");
+  });
+
   it("marca desconexão quando o socket some", async () => {
     const store = memoryStorage(playingRoom());
     const messenger = createFilteringMessenger(

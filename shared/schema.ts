@@ -72,6 +72,8 @@ export interface GameState {
   sealedCards?: { cardId: string; sealerId: string }[];
   /** Valete: a carta comprada precisa substituir uma da mão. */
   forcedReplace?: boolean;
+  /** Bots: ids das cartas dos outros que cada bot já viu (nunca enviado aos clientes). */
+  botSeen?: Record<string, string[]>;
   /** Coringa: já revelou as cartas e falta decidir a troca forçada. */
   jokerRevealed?: boolean;
   /** Epoch ms: jogador offline tem até esse instante para voltar no turno dele */

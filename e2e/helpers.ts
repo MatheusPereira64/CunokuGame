@@ -1,0 +1,57 @@
+import { expect, type Browser, type Page } from "@playwright/test";
+
+/** Fecha o convite do app e as dicas de primeira partida, que cobririam a mesa. */
+export async function dismissOverlays(page: Page) {
+  for (const name of ["Agora não", "Pular", "Não mostrar dicas", "Entendi"]) {
+    const button = page.getByRole("button", { name, exact: true });
+    if (await button.isVisible().catch(() => false)) await button.click().catch(() => undefined);
+  }
+}
+
+/** Uma jogada simples: com carta na mão descarta, senão compra do baralho. Com `declare`, chama Cunoku assim que der. */
+export async function playStep(page: Page, declare = false) {
+  await dismissOverlays(page);
+  if (declare) {
+    const cunoku = page.getByRole("button", { name: "CUNOKU", exact: true });
+    if (await cunoku.isVisible().catch(() => false)) return cunoku.click().catch(() => undefined);
+  }
+  const discard = page.getByRole("button", { name: "Descartar", exact: true });
+  if (await discard.isVisible().catch(() => false)) return discard.click().catch(() => undefined);
+  const deck = page.getByRole("button", { name: /BARALHO/ });
+  if (await deck.isEnabled().catch(() => false)) await deck.click({ timeout: 1500 }).catch(() => undefined);
+}
+
+export function gameOverDialog(page: Page) {
+  return page.getByRole("dialog").getByText("Fim de Jogo", { exact: true });
+}
+
+/** Página nova em um contexto próprio: cada jogador com o seu armazenamento, como aparelhos diferentes. */
+export async function newPlayer(browser: Browser): Promise<{ page: Page; errors: string[] }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  return { page, errors };
+}
+
+/** Cria uma sala online e devolve o código. */
+export async function createOnlineRoom(page: Page, name: string): Promise<string> {
+  await page.goto("/");
+  await dismissOverlays(page);
+  await page.getByRole("button", { name: "Criar Nova Partida" }).click();
+  await page.getByRole("button", { name: /Servidor online/ }).click();
+  await page.locator("input").first().fill(name);
+  await page.getByRole("button", { name: "Criar Sala" }).click();
+  await page.waitForURL(/\/game\/[A-Z0-9]{4}/);
+  return /\/game\/([A-Z0-9]{4})/.exec(page.url())![1]!;
+}
+
+/** Entra na sala pelo link de convite. */
+export async function joinRoom(page: Page, code: string, name: string) {
+  await page.goto(`/join/${code}`);
+  await dismissOverlays(page);
+  await page.getByPlaceholder("Digite seu nome...").fill(name);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.waitForURL(new RegExp(`/game/${code}`));
+  await expect(page.getByText("Aguardando jogadores")).toBeVisible();
+}

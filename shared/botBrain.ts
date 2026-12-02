@@ -1,6 +1,13 @@
 import type { GameAction, GameState } from "./schema";
 import { HAND_LIMIT, isSealed, replaceableIndexes } from "./cardPowers";
 import { stateRandom } from "./seededRandom";
+import { hasSeenCard, seenCardsOf } from "./botMemory";
+
+/** O bot sabe o valor da carta: olhou para ela ou a trouxe de um oponente numa troca. */
+function knowsOwnCard(state: GameState, playerIndex: number, index: number): boolean {
+  const player = state.players[playerIndex];
+  return !!player.knownCards[index.toString()] || hasSeenCard(state, player.id, player.hand[index]?.id);
+}
 
 /**
  * Decisões de jogada dos bots, iguais online (servidor) e offline (cliente).
@@ -126,10 +133,9 @@ function lowCardIntoUnknown(state: GameState, playerIndex: number, maxValue: num
 function decideHardAction(state: GameState, playerIndex: number): GameAction {
   const drawnCard = state.drawnCard!;
   const player = state.players[playerIndex];
-  const knownCards = Object.entries(player.knownCards)
-    .filter(([, known]) => known)
-    .map(([idx]) => ({ idx: Number.parseInt(idx), card: player.hand[Number.parseInt(idx)] }))
-    .filter(({ card }) => card && !isSealed(state, card.id));
+  const knownCards = player.hand
+    .map((card, idx) => ({ idx, card }))
+    .filter(({ idx, card }) => knowsOwnCard(state, playerIndex, idx) && !isSealed(state, card.id));
 
   if (knownCards.length > 0) {
     const worstIdx = knownCards.reduce((worst, current) => (current.card.value > worst.card.value ? current : worst), knownCards[0]).idx;
@@ -150,13 +156,87 @@ function decideHardAction(state: GameState, playerIndex: number): GameAction {
 
   // Espia uma carta própria desconhecida com 7/8
   if (drawnCard.rank === "7" || drawnCard.rank === "8") {
-    const unknown = Object.entries(player.knownCards).find(([, known]) => !known);
-    if (unknown) {
-      return { type: "use_ability", ability: "peek_own", targetPlayerId: player.id, targetCardIndex: Number.parseInt(unknown[0]) };
+    const unknown = replaceableIndexes(state, player).find((i) => !player.knownCards[i.toString()]);
+    if (unknown !== undefined) {
+      return { type: "use_ability", ability: "peek_own", targetPlayerId: player.id, targetCardIndex: unknown };
     }
   }
 
-  return { type: "discard_drawn" };
+  return (
+    smartSwapAction(state, playerIndex, knownCards) ??
+    peekRivalAction(state, playerIndex) ??
+    kingAction(state, playerIndex) ?? { type: "discard_drawn" }
+  );
+}
+
+/** Quanto uma troca precisa render para valer gastar o 9/10. */
+const SWAP_MIN_GAIN = 3;
+
+/**
+ * 9 e 10: passa a pior carta conhecida para um oponente e pega a carta mais baixa
+ * que já viu na mão dele. Só com cartas que o bot de fato conhece dos dois lados.
+ */
+function smartSwapAction(state: GameState, playerIndex: number, knownCards: { idx: number; card: { value: number } }[]): GameAction | null {
+  const drawnCard = state.drawnCard!;
+  if ((drawnCard.rank !== "9" && drawnCard.rank !== "10") || state.drawnFromDiscard || knownCards.length === 0) return null;
+  const player = state.players[playerIndex];
+  const mine = knownCards.reduce((worst, c) => (c.card.value > worst.card.value ? c : worst), knownCards[0]);
+  let best: { playerId: string; index: number; value: number } | null = null;
+  for (const other of state.players) {
+    if (other.id === player.id) continue;
+    for (const seen of seenCardsOf(state, player.id, other.id)) {
+      if (isSealed(state, seen.id)) continue;
+      if (!best || seen.value < best.value) best = { playerId: other.id, index: seen.index, value: seen.value };
+    }
+  }
+  if (!best || mine.card.value - best.value < SWAP_MIN_GAIN) return null;
+  return {
+    type: "use_ability",
+    ability: "swap",
+    targetPlayerId: player.id,
+    targetCardIndex: mine.idx,
+    targetPlayerId2: best.playerId,
+    targetCardIndex3: best.index,
+  };
+}
+
+/** Oponente mais perigoso: o de menor estimativa de pontos pelo que o bot sabe. */
+function mostDangerousRival(state: GameState, playerIndex: number): string | null {
+  const viewerId = state.players[playerIndex].id;
+  let best: { id: string; estimate: number } | null = null;
+  state.players.forEach((p, i) => {
+    if (i === playerIndex) return;
+    const estimate = opponentEstimate(state, viewerId, p.id);
+    if (!best || estimate < best.estimate) best = { id: p.id, estimate };
+  });
+  return (best as { id: string } | null)?.id ?? null;
+}
+
+/** 5 e 6: espia uma carta ainda desconhecida do rival mais perigoso. */
+function peekRivalAction(state: GameState, playerIndex: number): GameAction | null {
+  const drawnCard = state.drawnCard!;
+  if ((drawnCard.rank !== "5" && drawnCard.rank !== "6") || state.drawnFromDiscard) return null;
+  const viewerId = state.players[playerIndex].id;
+  const rivalId = mostDangerousRival(state, playerIndex);
+  const rival = state.players.find((p) => p.id === rivalId);
+  if (!rival) return null;
+  const seen = new Set(seenCardsOf(state, viewerId, rival.id).map((c) => c.index));
+  const index = rival.hand.findIndex((card, i) => !seen.has(i) && !isSealed(state, card.id));
+  return index < 0 ? null : { type: "use_ability", ability: "peek_opponent", targetPlayerId: rival.id, targetCardIndex: index };
+}
+
+/** Rei: vê a mão inteira do oponente de quem menos sabe. */
+function kingAction(state: GameState, playerIndex: number): GameAction | null {
+  if (state.drawnCard!.rank !== "K" || state.drawnFromDiscard) return null;
+  const viewerId = state.players[playerIndex].id;
+  let best: { id: string; unseen: number } | null = null;
+  state.players.forEach((p, i) => {
+    if (i === playerIndex) return;
+    const unseen = p.hand.length - seenCardsOf(state, viewerId, p.id).length;
+    if (unseen > 0 && (!best || unseen > best.unseen)) best = { id: p.id, unseen };
+  });
+  const target = (best as { id: string } | null)?.id;
+  return target ? { type: "use_ability", ability: "king", targetPlayerId: target } : null;
 }
 
 // ============================================
@@ -175,19 +255,26 @@ const LATE_ROUND = 7;
 /** Pontos que o jogador acha que tem: cartas que ele conhece pelo valor, as outras pela média. */
 export function estimatedHandScore(state: GameState, playerIndex: number): number {
   const player = state.players[playerIndex];
-  return player.hand.reduce(
-    (sum, card, i) => sum + (player.knownCards[i.toString()] ? card.value : UNKNOWN_CARD_ESTIMATE),
-    0,
-  );
+  return player.hand.reduce((sum, card, i) => sum + (knowsOwnCard(state, playerIndex, i) ? card.value : UNKNOWN_CARD_ESTIMATE), 0);
+}
+
+/** Pontos que o bot supõe para um oponente: as cartas que viu pelo valor, as outras pela média. */
+function opponentEstimate(state: GameState, viewerId: string, targetId: string): number {
+  const target = state.players.find((p) => p.id === targetId);
+  if (!target) return 0;
+  const seen = seenCardsOf(state, viewerId, targetId);
+  const seenTotal = seen.reduce((sum, c) => sum + c.value, 0);
+  return seenTotal + (target.hand.length - seen.length) * OPPONENT_CARD_ESTIMATE;
 }
 
 /**
- * Melhor (menor) estimativa entre os oponentes. O bot não conhece as cartas deles:
- * só vê quantas cartas cada um tem.
+ * Melhor (menor) estimativa entre os oponentes. O bot só sabe quantas cartas cada um tem
+ * e o valor das cartas deles que chegou a ver (espiando ou com o Rei).
  */
 function bestOpponentEstimate(state: GameState, playerIndex: number): number | null {
-  const sizes = state.players.filter((_, i) => i !== playerIndex).map((p) => p.hand.length * OPPONENT_CARD_ESTIMATE);
-  return sizes.length > 0 ? Math.min(...sizes) : null;
+  const viewerId = state.players[playerIndex].id;
+  const estimates = state.players.filter((_, i) => i !== playerIndex).map((p) => opponentEstimate(state, viewerId, p.id));
+  return estimates.length > 0 ? Math.min(...estimates) : null;
 }
 
 /**

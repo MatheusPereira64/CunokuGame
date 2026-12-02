@@ -117,7 +117,8 @@ export async function handleJoinMessage(
   }
 
   registerConnection(playerId);
-  session.playerNames.set(playerId, name);
+  // Reabrindo o app sem o nome guardado na aba, o nome que a sala já conhecia continua
+  if (name || !session.playerNames.has(playerId)) session.playerNames.set(playerId, name);
   session.playerLooks.set(playerId, { iconId: cleanLookId(msg.iconId), accent: cleanLookId(msg.accent) });
 
   const lobbyPlayers = buildLobbyPlayers(session, messenger.getConnectedPlayerIds());
