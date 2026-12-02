@@ -33,6 +33,8 @@ export type RoomSessionData = {
   bots: BotPlayer[];
   /** playerId da sala → conta do ranking, validada pelo token no join. */
   rankPlayerIds: Map<string, string>;
+  /** Última vez avisada por push ("rodada:assento:jogador"), para não repetir o aviso */
+  lastTurnPush?: string;
   lastEmoteAt: Map<string, number>;
 };
 
@@ -587,6 +589,8 @@ export function createFilteringMessenger(
   getSocket: (playerId: string) => SocketLike | undefined,
   getIds: () => string[],
   getSpectators: () => SocketLike[] = () => [],
+  /** Chamado a cada estado de partida transmitido (ex.: avisar por push quem é a vez) */
+  onGameState?: (state: GameState, connectedIds: string[]) => void,
 ): RoomMessenger {
   const sendRaw = (playerId: string, msg: unknown) => {
     const sock = getSocket(playerId);
@@ -599,6 +603,13 @@ export function createFilteringMessenger(
     send: sendRaw,
     broadcast(msg: unknown, excludePlayerId?: string | null) {
       const m = msg as { type?: string; state?: GameState };
+      if (m.type === "game_state" && m.state && onGameState) {
+        try {
+          onGameState(m.state, getIds());
+        } catch {
+          // Aviso por push nunca pode travar a partida
+        }
+      }
       for (const id of getIds()) {
         if (excludePlayerId && id === excludePlayerId) continue;
         if (m.type === "game_state" && m.state) {

@@ -62,6 +62,19 @@ jobs:
             echo "keyPassword=${ANDROID_KEY_PASSWORD}"
           } > android/keystore.properties
 
+      # Firebase (avisos com o app fechado): só com o secret GOOGLE_SERVICES_JSON configurado
+      - name: Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf "%s" "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "VITE_FCM_ENABLED=1" >> "$GITHUB_ENV"
+            echo "Firebase ligado no APK"
+          else
+            echo "Sem GOOGLE_SERVICES_JSON: APK sai sem avisos com o app fechado"
+          fi
+
       - name: Web build
         run: npm run build
         env:

@@ -38,6 +38,18 @@ Precisa de: o celular com a versão nova instalada, e um segundo aparelho (outro
 - [ ] Abrir o link do convite no outro aparelho leva direto à sala.
 - [ ] Emotes animados aparecem nos dois aparelhos.
 
+## 4b. Avisos com o app fechado (push)
+
+Precisa da conta do ranking e das chaves configuradas (ver docs/AVISOS_PUSH.md).
+
+- [ ] Em Amigos, no quadro do sino ("Receba um aviso quando for sua vez…"), tocar **Ativar**: o sistema pede permissão de notificação.
+- [ ] Numa partida online, feche o app por completo: quando chegar sua vez, chega a notificação **Sua vez no Cunoku!**.
+- [ ] Tocar na notificação abre o jogo direto na sala.
+- [ ] Com o jogo aberto na tela, a notificação não aparece (o aviso fica dentro do jogo).
+- [ ] Um amigo te chama na sala de espera com o app fechado: chega **Fulano te chamou para jogar**; tocar leva para a sala.
+- [ ] **Desligar** os avisos: nenhuma notificação chega mais.
+- [ ] iPhone pelo Safari: só funciona com o site na Tela de Início; sem isso aparece a dica.
+
 ## 5. Reconexão
 
 - [ ] Durante a partida, ligar o modo avião por ~10s no celular: no outro aparelho aparece o aviso de reconexão com a contagem.

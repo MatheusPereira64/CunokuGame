@@ -8,6 +8,7 @@ import { I18nProvider } from "@/contexts/i18n-context";
 import { UpdateAvailableDialog } from "@/components/UpdateAvailableDialog";
 import { WebFreshness } from "@/components/AppInviteDialog";
 import { FriendPresence } from "@/hooks/use-friend-presence";
+import { PushBridge } from "@/components/PushToggle";
 import Home from "@/pages/Home";
 import Game from "@/pages/Game";
 import JoinInvite from "@/pages/JoinInvite";
@@ -59,6 +60,7 @@ function App() {
           {/* App (APK/IPA): oferece baixar a versão nova. Site: está sempre na última, só confere o cache */}
           {isNativeApp() ? <UpdateAvailableDialog /> : <WebFreshness />}
           <FriendPresence />
+          <PushBridge />
           <DeepLinkListener />
           <Router />
         </TooltipProvider>

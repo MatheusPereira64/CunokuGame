@@ -13,6 +13,9 @@ import {
 } from "../../shared/rankService";
 import { createDb, ensureSchema } from "./db";
 import { handleFriendsApi } from "../../shared/friendsApi";
+import { handlePushApi } from "../../shared/pushApi";
+import { notifyAccount, pushConfigFromEnv } from "../../shared/push/pushStore";
+import { inviteNotice } from "../../shared/push/notices";
 import { createCompetitionStore } from "./storage";
 import type { Env } from "./env";
 import { corsHeaders } from "./cors";
@@ -74,14 +77,20 @@ const RANK_ROUTES: Record<string, RouteHandler> = {
 
 async function dispatchRankRoute(request: Request, env: Env, db: RankDb, path: string, method: string, json: RankJson): Promise<Response | null> {
   const ctx: RouteCtx = { request, db, json, token: bearerToken(request.headers.get("authorization")) };
+  const pushConfig = pushConfigFromEnv(env);
+  const common = { db, method, path, token: ctx.token, readBody: () => request.json() };
+  const push = await handlePushApi({ ...common, config: pushConfig });
+  if (push) return json(push.body, push.status);
+  // O push do convite termina antes da resposta: sem waitUntil aqui, o Worker cortaria o envio
+  let invitePush: Promise<unknown> | undefined;
   const friends = await handleFriendsApi({
-    db,
-    method,
-    path,
-    token: ctx.token,
-    readBody: () => request.json(),
+    ...common,
     getWeekResults: (week) => createCompetitionStore(env).getResultsForWeek(week),
+    onInvite: (friendId, fromName, room) => {
+      invitePush = notifyAccount(db, pushConfig, friendId, inviteNotice(fromName, room)).catch(() => undefined);
+    },
   });
+  await invitePush;
   if (friends) return json(friends.body, friends.status);
   const handler = RANK_ROUTES[`${method} ${path}`];
   if (handler) return handler(ctx);

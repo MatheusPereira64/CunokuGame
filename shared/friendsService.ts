@@ -192,7 +192,15 @@ export async function touchPresence(db: Db, me: string, roomCode: string | null,
 }
 
 /** Chama um amigo (mútuo) para a sua sala. */
-export async function inviteFriend(db: Db, me: string, nickname: string, roomCode: string, now: Date = new Date()): Promise<{ ok: true } | Fail> {
+export async function inviteFriend(
+  db: Db,
+  me: string,
+  nickname: string,
+  roomCode: string,
+  now: Date = new Date(),
+  /** Convite gravado: o chamador manda o push para o amigo */
+  onSent?: (friendId: string) => void,
+): Promise<{ ok: true } | Fail> {
   if (!ROOM_CODE.test(roomCode)) return { error: "invalid_room", status: 400 };
   const friendId = await idByNickname(db, nickname);
   if (!friendId) return { error: "friend_not_found", status: 404 };
@@ -202,6 +210,7 @@ export async function inviteFriend(db: Db, me: string, nickname: string, roomCod
   await db.execute(
     sql`INSERT INTO rank_invites (from_id, to_id, room_code, created_at) VALUES (${me}, ${friendId}, ${roomCode}, ${now.toISOString()})`,
   );
+  onSent?.(friendId);
   return { ok: true };
 }
 

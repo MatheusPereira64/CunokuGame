@@ -19,3 +19,6 @@ android/*.jks
 # Playwright (teste E2E)
 test-results
 playwright-report
+
+# Firebase do Android: vem do secret GOOGLE_SERVICES_JSON no build
+android/app/google-services.json

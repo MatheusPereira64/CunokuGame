@@ -37,6 +37,8 @@ export async function handleFriendsApi(args: {
   readBody: () => Promise<unknown>;
   /** Resultados da liga na semana (para o ranking entre amigos) */
   getWeekResults: (week: string) => Promise<ScoredResult[]>;
+  /** Convite enviado: avisa o amigo por push (app fechado) */
+  onInvite?: (friendId: string, fromName: string, roomCode: string) => void;
   now?: Date;
 }): Promise<Reply | null> {
   const { db, method, path, token } = args;
@@ -57,7 +59,9 @@ export async function handleFriendsApi(args: {
   }
   if (method === "POST" && path === routes.invite.path) {
     const body = inviteBody.parse(await args.readBody());
-    return reply(await inviteFriend(db, me.id, body.nickname, body.roomCode.toUpperCase(), now));
+    const room = body.roomCode.toUpperCase();
+    const fromName = me.displayName || me.nickname || "";
+    return reply(await inviteFriend(db, me.id, body.nickname, room, now, (friendId) => args.onInvite?.(friendId, fromName, room)));
   }
   if (method === "POST" && path === routes.presence.path) {
     const body = presenceBody.parse(await args.readBody());

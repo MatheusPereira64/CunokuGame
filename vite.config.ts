@@ -43,6 +43,8 @@ export default defineConfig({
         // A página (html) fica fora do precache: guardada, ela abriria a versão antiga até o SW se atualizar
         globPatterns: ["**/*.{js,css,svg,woff2,png}"],
         navigateFallback: null,
+        // Avisos com o app fechado: recebe o push e abre a sala ao tocar (client/public/push-sw.js)
+        importScripts: ["/push-sw.js"],
         // WebSocket e API nunca passam pelo service worker
         navigateFallbackDenylist: [/^\/ws/, /^\/api/],
         runtimeCaching: [

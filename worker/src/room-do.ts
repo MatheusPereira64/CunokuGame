@@ -20,6 +20,9 @@ import {
   type RoomSessionData,
 } from "../../server/roomHandlers";
 import { createCompetitionStore, createStorage } from "./storage";
+import { createDb, ensureSchema } from "./db";
+import { notifyAccount, pushConfigFromEnv } from "../../shared/push/pushStore";
+import { maybeTurnPush } from "../../shared/push/notices";
 import { DoBackedStorage, LatestStateWriter } from "./doBackedStorage";
 import type { Env } from "./env";
 
@@ -135,7 +138,22 @@ export class RoomDurableObject extends DurableObject<Env> {
       },
       () => this.connectedIds(),
       () => this.spectatorSockets(),
+      (state, ids) => this.turnPush(state, ids),
     );
+  }
+
+  /** A vez caiu em quem está com o app fechado: push para os aparelhos da conta dele. */
+  private turnPush(state: GameState, connectedIds: string[]) {
+    if (!this.roomCode) return;
+    const sending = maybeTurnPush(this.session, this.roomCode, state, connectedIds, async (accountId, notice) => {
+      const config = pushConfigFromEnv(this.env);
+      if (!config.vapid && !config.fcm) return;
+      const db = createDb(this.env);
+      if (!db) return;
+      await ensureSchema(db);
+      await notifyAccount(db, config, accountId, notice);
+    });
+    if (sending) this.ctx.waitUntil(sending);
   }
 
   /** Quem só assiste: socket sem playerId, marcado como espectador. */
@@ -352,6 +370,8 @@ export class RoomDurableObject extends DurableObject<Env> {
         return undefined;
       },
       () => this.connectedIds(ws),
+      undefined,
+      (state, ids) => this.turnPush(state, ids),
     );
     await handlePlayerDisconnect(
       this.storage(),

@@ -26,6 +26,9 @@ import {
 } from "./roomHandlers";
 import { ensureRankSchema } from "./rankEnsure";
 import { handleFriendsApi } from "@shared/friendsApi";
+import { handlePushApi } from "@shared/pushApi";
+import { notifyAccount, pushConfigFromEnv } from "@shared/push/pushStore";
+import { inviteNotice, maybeTurnPush } from "@shared/push/notices";
 import { matchMetricSchema, metricKeysForMatch, metricsSummary, recordMetrics } from "@shared/metrics";
 import { getMatchmaker } from "./matchmaking";
 import {
@@ -47,6 +50,9 @@ type RoomLive = {
   session: RoomSessionData;
   botTimer?: ReturnType<typeof setTimeout>;
 };
+
+/** Chaves do push vindas do ambiente; sem elas nenhum aviso é enviado. */
+const pushConfig = pushConfigFromEnv(process.env as Record<string, string | undefined>);
 
 export function registerRoutes(
   httpServer: Server,
@@ -192,18 +198,25 @@ export function registerRoutes(
   });
 
   // Amigos entre contas e presença online (mesma lógica do Worker, em shared/friendsApi)
-  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|presence)$/, async (req, res) => {
+  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|presence|push\/[a-z]+)$/, async (req, res) => {
     try {
       const db = await ensureRankSchema();
       if (!db) return res.status(503).json({ message: "Database unavailable" });
-      const out = await handleFriendsApi({
+      const common = {
         db,
         method: req.method,
         path: req.path,
         token: bearerToken(req.header("authorization")),
         readBody: async () => req.body,
-        getWeekResults: (week) => competitionStore.getResultsForWeek(week),
-      });
+      };
+      const out =
+        (await handlePushApi({ ...common, config: pushConfig })) ??
+        (await handleFriendsApi({
+          ...common,
+          getWeekResults: (week) => competitionStore.getResultsForWeek(week),
+          onInvite: (friendId, fromName, room) =>
+            void notifyAccount(db, pushConfig, friendId, inviteNotice(fromName, room)).catch(() => undefined),
+        }));
       if (!out) return res.status(404).json({ message: "Not found" });
       res.status(out.status).json(out.body);
     } catch (err: any) {
@@ -346,6 +359,12 @@ export function registerRoutes(
           open: sock.readyState === WebSocket.OPEN,
           send: (data: string) => sock.send(data),
         })),
+      // App fechado na sua vez: aviso por push (Web Push / Android)
+      (state, ids) =>
+        void maybeTurnPush(live.session, code, state, ids, async (accountId, notice) => {
+          const db = await ensureRankSchema();
+          if (db) await notifyAccount(db, pushConfig, accountId, notice);
+        }),
     );
   }
 

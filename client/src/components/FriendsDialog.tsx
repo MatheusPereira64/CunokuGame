@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { Input } from "@/components/ui/input";
 import { Avatar } from "@/components/Avatar";
 import { RankBadge } from "@/components/RankBadge";
+import { PushToggle } from "@/components/PushToggle";
 import { useI18n } from "@/contexts/i18n-context";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -106,6 +107,7 @@ function FriendsTab({ list, myNickname, reload }: { list: FriendsList; myNicknam
   return (
     <div className="space-y-3">
       {myNickname && <p className="text-xs text-gray-600">{t("friendsAcc.yourUser", { nickname: myNickname })}</p>}
+      <PushToggle />
       <form
         className="flex gap-2"
         onSubmit={(e) => {

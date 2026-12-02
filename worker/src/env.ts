@@ -7,4 +7,10 @@ export type Env = {
   HYPERDRIVE?: Hyperdrive;
   /** Fallback quando Hyperdrive não está configurado (dev / Neon direto). */
   DATABASE_URL?: string;
+  /** Web Push: chave pública (var) e privada (secret). Sem elas, nenhum aviso com o app fechado. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
+  /** Android: JSON da conta de serviço do Firebase (secret) */
+  FCM_SERVICE_ACCOUNT?: string;
 };

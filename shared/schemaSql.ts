@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { METRICS_TABLE_SQL } from "./metrics";
 import { FRIENDS_TABLES_SQL } from "./friendsService";
+import { PUSH_TABLES_SQL } from "./push/pushStore";
 
 /** Tabela das salas; o servidor Node e o Worker criam igual. */
 export const CREATE_ROOMS_TABLE: SQL = sql`
@@ -64,6 +65,8 @@ export const RANK_SCHEMA_STATEMENTS: readonly SQL[] = [
   METRICS_TABLE_SQL,
   // Amigos entre contas, presença online e convites para a sala
   ...FRIENDS_TABLES_SQL,
+  // Aparelhos que recebem avisos com o app fechado
+  ...PUSH_TABLES_SQL,
 ];
 
 /** Roda as instruções em sequência (cada uma depende da anterior). */

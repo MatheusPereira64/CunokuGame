@@ -120,6 +120,12 @@ export const api = {
     match: { method: 'POST' as const, path: '/api/rank/metrics/match' },
     summary: { method: 'GET' as const, path: '/api/rank/metrics/summary' },
   },
+  push: {
+    /** Chave pública do Web Push e se o Android (FCM) está ligado */
+    config: { method: 'GET' as const, path: '/api/rank/push/config' },
+    subscribe: { method: 'POST' as const, path: '/api/rank/push/subscribe' },
+    unsubscribe: { method: 'POST' as const, path: '/api/rank/push/unsubscribe' },
+  },
   friends: {
     /** Amigos, pedidos recebidos e enviados */
     list: { method: 'GET' as const, path: '/api/rank/friends' },
