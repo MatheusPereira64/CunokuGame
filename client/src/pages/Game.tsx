@@ -193,6 +193,8 @@ export default function Game() {
 
   // Professor: partida offline criada com a dificuldade "professor" (os bots jogam no médio)
   const vsProfessor = isOffline && sessionStorage.getItem(`offline_professor_${playerId}`) === "1";
+  // Tutorial jogável: partida arrumada para ensinar as primeiras jogadas
+  const inTutorial = isOffline && sessionStorage.getItem(`offline_tutorial_${playerId}`) === "1";
   const [professorTip, setProfessorTip] = useState<(CoachTip & { id: number }) | null>(null);
   const clearProfessorTip = useCallback(() => setProfessorTip(null), []);
 
@@ -783,6 +785,7 @@ export default function Game() {
       swapHighlights={swapHighlights}
       spectating={isSpectator}
       professorTip={professorTip}
+      tutorial={inTutorial}
       onProfessorTipDone={clearProfessorTip}
       newFeats={newFeats}
     />

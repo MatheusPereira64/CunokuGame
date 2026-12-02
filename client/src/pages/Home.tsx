@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { createTutorialGame } from "@/utils/tutorialGame";
+import { OfflineNotice } from "@/components/OfflineNotice";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { Button } from "@/components/Button";
@@ -44,10 +46,10 @@ type Notice = (opts: { title: string; description?: string; variant?: "destructi
 type Translate = (key: string) => string;
 
 /** "professor" só existe no menu: os bots jogam no médio e o Professor comenta as jogadas. */
-type MenuDifficulty = "easy" | "medium" | "hard" | "professor";
+type MenuDifficulty = "easy" | "medium" | "hard" | "professor" | "tutorial";
 
 function botLevel(difficulty: MenuDifficulty): "easy" | "medium" | "hard" {
-  return difficulty === "professor" ? "medium" : difficulty;
+  return difficulty === "professor" || difficulty === "tutorial" ? "medium" : difficulty;
 }
 
 function startOfflineBots(args: {
@@ -60,12 +62,15 @@ function startOfflineBots(args: {
 }) {
   try {
     const level = botLevel(args.botDifficulty);
-    const { gameState, playerId } = createOfflineGame(args.name, args.botCount, level);
+    // Tutorial: um bot só e as primeiras compras arrumadas para ensinar
+    const tutorial = args.botDifficulty === "tutorial";
+    const { gameState, playerId } = tutorial ? createTutorialGame(args.name) : createOfflineGame(args.name, args.botCount, level);
     if (!gameState?.players?.length) throw new Error("Failed to create game state");
     sessionStorage.setItem(`offline_game_${playerId}`, JSON.stringify(gameState));
     sessionStorage.setItem(`offline_player_${playerId}`, playerId);
     sessionStorage.setItem(`offline_difficulty_${playerId}`, level);
     if (args.botDifficulty === "professor") sessionStorage.setItem(`offline_professor_${playerId}`, "1");
+    if (tutorial) sessionStorage.setItem(`offline_tutorial_${playerId}`, "1");
     setTimeout(() => {
       args.setLocation(`/game/offline?player=${playerId}&mode=offline`);
     }, 100);
@@ -410,6 +415,7 @@ export default function Home() {
           >
             {t("menu.subtitle")}
           </p>
+          <OfflineNotice compact={isLandscapeMenu} />
         </div>
 
         <div className={cn("flex-1 min-w-0", fit(isLandscapeMenu, "grid grid-cols-2 gap-2", "grid gap-4 sm:gap-6"))}>
@@ -756,6 +762,7 @@ export default function Home() {
                         <SelectItem value="medium">{t("create.difficulty.medium")}</SelectItem>
                         <SelectItem value="hard">{t("create.difficulty.hard")}</SelectItem>
                         <SelectItem value="professor">{t("create.difficulty.professor")}</SelectItem>
+                        <SelectItem value="tutorial">{t("create.difficulty.tutorial")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

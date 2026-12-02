@@ -24,6 +24,7 @@ import { getSeatPositions, opponentsInTurnOrder, seatStyle } from "@/components/
 import { SwapHighlight, SwapHighlightContext } from "@/components/game/swapHighlight";
 import { LandscapePrompt } from "@/components/game/LandscapePrompt";
 import { GameTutorial } from "@/components/game/GameTutorial";
+import { TutorialCoach } from "@/components/game/TutorialCoach";
 import { PowerTips } from "@/components/game/PowerTips";
 import { WaitingRoom } from "@/components/game/WaitingRoom";
 import { ProfessorTip } from "@/components/game/ProfessorTip";
@@ -637,6 +638,8 @@ export function ActiveTable(props: {
   professorTip: (CoachTip & { id: number }) | null;
   onProfessorTipDone: () => void;
   newFeats: readonly FeatId[];
+  /** Partida do tutorial jogável: o balão guia as primeiras jogadas */
+  tutorial?: boolean;
 }) {
   const { gameState, isCompact, t } = props;
   const opponents = opponentsInTurnOrder(gameState.players, props.playerId);
@@ -708,7 +711,8 @@ export function ActiveTable(props: {
         ) : null}
       </AnimatePresence>
       <ProfessorTip tip={gameState.winnerId ? null : props.professorTip} onDone={props.onProfessorTipDone} />
-      {showTutorial(gameState) ? (
+      {props.tutorial ? <TutorialCoach gameState={gameState} playerId={props.playerId} compact={isCompact} /> : null}
+      {!props.tutorial && showTutorial(gameState) ? (
         <>
           <GameTutorial />
           <PowerTips gameState={gameState} playerId={props.playerId} isMyTurn={props.isMyTurn} />

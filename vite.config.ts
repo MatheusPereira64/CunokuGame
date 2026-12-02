@@ -54,6 +54,13 @@ export default defineConfig({
               cacheName: "cunoku-pages",
               networkTimeoutSeconds: 5,
               expiration: { maxEntries: 5 },
+              plugins: [
+                {
+                  // Toda rota serve a mesma página (SPA): guardada numa chave só, qualquer endereço
+                  // abre sem internet, inclusive /game/offline?player=..., que muda a cada partida
+                  cacheKeyWillBeUsed: async ({ request }) => new URL("/", request.url).href,
+                },
+              ],
             },
           },
           {

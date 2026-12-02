@@ -74,7 +74,13 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Play a full match
+      # O teste sem internet usa o build de produção (com service worker)
+      - name: Build
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Play matches in the browser
         run: npm run test:e2e
 
       - name: Upload report on failure
