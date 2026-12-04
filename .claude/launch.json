@@ -1,0 +1,32 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cunoku-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "cross-env",
+        "NODE_ENV=development",
+        "PORT=5002",
+        "tsx",
+        "server/index.ts"
+      ],
+      "port": 5002
+    },
+    {
+      "name": "cunoku-dev-db",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "cross-env",
+        "NODE_ENV=development",
+        "PORT=5003",
+        "DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres",
+        "VAPID_PUBLIC_KEY=BHMfvd9FP4mKjsr2DRrvAwYu3Zj1Hvb_iwUMGXfRB28809ehCyKDLV8VBw2Xn-snNpeHqnrBbvGJLDU_p-hcUws",
+        "VAPID_PRIVATE_KEY=DFB_tyYgZzcDks1S68lr2F9eIUVM-um3KIqc4Uq9_VY",
+        "tsx",
+        "server/index.ts"
+      ],
+      "port": 5003
+    }
+  ]
+}
