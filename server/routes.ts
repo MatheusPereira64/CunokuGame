@@ -27,6 +27,7 @@ import {
 import { ensureRankSchema } from "./rankEnsure";
 import { handleFriendsApi } from "@shared/friendsApi";
 import { handlePushApi } from "@shared/pushApi";
+import { WS_REPLACED_CODE } from "@shared/roomCode";
 import { notifyAccount, pushConfigFromEnv } from "@shared/push/pushStore";
 import { inviteNotice, maybeTurnPush } from "@shared/push/notices";
 import { matchMetricSchema, metricKeysForMatch, metricsSummary, recordMetrics } from "@shared/metrics";
@@ -462,7 +463,10 @@ export function registerRoutes(
             messenger,
             { code, playerId, name, rankToken, iconId, accent },
             (id) => {
+              // Conexão nova do mesmo jogador: encerra a antiga, que o celular abandonou ao reconectar
+              const previous = live.sockets.get(id);
               live.sockets.set(id, ws);
+              if (previous && previous !== ws) previous.close(WS_REPLACED_CODE, "replaced");
             },
             (m) => {
               if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));

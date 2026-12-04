@@ -49,7 +49,7 @@ export function AccountFriendsCall({ roomCode, inRoom, compact }: { roomCode: st
   return (
     <div className={fit(compact, "mt-2", "mb-4")}>
       <div className="mb-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300/90">{t("friendsAcc.onlineTitle")}</div>
-      <div className={cn("grid gap-1.5", fit(compact, "grid-cols-2", "grid-cols-3"))}>
+      <div className="grid gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr))]">
         {shown.map((f) => (
           <button
             key={f.nickname}
@@ -59,7 +59,7 @@ export function AccountFriendsCall({ roomCode, inRoom, compact }: { roomCode: st
             className="flex min-w-0 items-center gap-1.5 rounded-xl bg-white/10 p-1.5 text-left transition-colors hover:bg-white/20 disabled:opacity-60"
             aria-label={t("friendsAcc.called", { name: f.displayName })}
           >
-            <Avatar name={f.displayName} compact hideLabel iconId={f.iconId as ProfileIconId} accent={f.accent as ProfileAccent} className="shrink-0 scale-75" />
+            <Avatar name={f.displayName} compact hideLabel iconId={f.iconId as ProfileIconId} accent={f.accent as ProfileAccent} className="-mx-1 shrink-0 scale-75" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-bold">{f.displayName}</span>
               <span className="flex items-center gap-1 text-[10px] text-emerald-300">

@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
+import { QUIET_APP_SCRIPT } from "./fixtures";
 
 /** Fecha o convite do app e as dicas de primeira partida, que cobririam a mesa. */
 export async function dismissOverlays(page: Page) {
@@ -28,6 +29,7 @@ export function gameOverDialog(page: Page) {
 /** Página nova em um contexto próprio: cada jogador com o seu armazenamento, como aparelhos diferentes. */
 export async function newPlayer(browser: Browser): Promise<{ page: Page; errors: string[] }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await context.addInitScript(QUIET_APP_SCRIPT);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));

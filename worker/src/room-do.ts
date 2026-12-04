@@ -20,6 +20,7 @@ import {
   type RoomSessionData,
 } from "../../server/roomHandlers";
 import { createCompetitionStore, createStorage } from "./storage";
+import { WS_REPLACED_CODE } from "../../shared/roomCode";
 import { createDb, ensureSchema } from "./db";
 import { notifyAccount, pushConfigFromEnv } from "../../shared/push/pushStore";
 import { maybeTurnPush } from "../../shared/push/notices";
@@ -107,12 +108,29 @@ export class RoomDurableObject extends DurableObject<Env> {
     ws.serializeAttachment({ ...prev, ...patch });
   }
 
+  /**
+   * O celular reconecta abandonando o socket antigo; com a rede caída o servidor nunca sabe
+   * que ele morreu, e o jogador aparecia repetido na sala. A conexão nova encerra as antigas.
+   */
+  private closeOlderSockets(current: WebSocket, playerId: string): void {
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === current || this.playerIdFor(ws) !== playerId) continue;
+      this.setAttachment(ws, { playerId: null });
+      try {
+        ws.close(WS_REPLACED_CODE, "replaced");
+      } catch {
+        /* já fechado */
+      }
+    }
+  }
+
   private connectedIds(except?: WebSocket): string[] {
+    // Um jogador conta uma vez, mesmo que um socket antigo dele ainda não tenha fechado
     const ids: string[] = [];
     for (const ws of this.ctx.getWebSockets()) {
       if (except && ws === except) continue;
       const id = this.playerIdFor(ws);
-      if (id) ids.push(id);
+      if (id && !ids.includes(id)) ids.push(id);
     }
     return ids;
   }
@@ -272,6 +290,7 @@ export class RoomDurableObject extends DurableObject<Env> {
           { code: this.roomCode, playerId, name, rankToken, iconId, accent },
           (id) => {
             this.setAttachment(ws, { playerId: id, roomCode: this.roomCode });
+            this.closeOlderSockets(ws, id);
           },
             (m) => {
             try {

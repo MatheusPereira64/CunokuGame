@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { dismissOverlays, gameOverDialog } from "./helpers";
 
 test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {

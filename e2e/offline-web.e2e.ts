@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { dismissOverlays } from "./helpers";
 import { PROD_URL } from "../playwright.config";
 

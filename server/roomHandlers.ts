@@ -53,7 +53,8 @@ export function deserializeBots(
 }
 
 export function buildLobbyPlayers(session: RoomSessionData, connectedIds: string[]): Player[] {
-  return connectedIds.map((id) => ({
+  // Cada jogador uma vez só, mesmo que a lista de conexões venha repetida
+  return Array.from(new Set(connectedIds), (id) => ({
     id,
     name: session.playerNames.get(id) || `Player ${id.substring(0, 4)}`,
     isBot: false,

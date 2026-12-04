@@ -223,3 +223,14 @@ describe("aparência na sala de espera", () => {
     expect(lobby.players?.[0].accent).toBeUndefined();
   });
 });
+
+describe("sala de espera sem jogador repetido", () => {
+  it("conexões repetidas do mesmo jogador viram um assento só", async () => {
+    const { buildLobbyPlayers } = await import("./roomHandlers");
+    const session = createEmptySession();
+    session.playerNames.set("host", "Hulk");
+    session.playerNames.set("amigo", "Bia");
+    const seats = buildLobbyPlayers(session, ["host", "host", "amigo", "host"]);
+    expect(seats.map((p) => p.name)).toEqual(["Hulk", "Bia"]);
+  });
+});

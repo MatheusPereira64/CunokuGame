@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { WS_REPLACED_CODE } from "@shared/roomCode";
 import { type GameState, type WsMessage, type GameAction, type Card, type MatchReward } from "@shared/schema";
 import type { EmoteId } from "@shared/emotes";
 import { useToast } from "@/hooks/use-toast";
@@ -216,9 +217,10 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
       }
     };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
         setConnected(false);
-        if (stopped) return;
+        // Outra aba ou aparelho assumiu este assento: reconectar aqui só derrubaria a outra
+        if (stopped || event.code === WS_REPLACED_CODE) return;
         const delay = Math.min(8000, 600 * 2 ** attempt);
         attempt += 1;
         retryTimer = window.setTimeout(connect, delay);

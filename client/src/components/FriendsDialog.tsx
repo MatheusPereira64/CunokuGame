@@ -260,7 +260,7 @@ export function FriendsDialog({ compact = false }: { compact?: boolean }) {
           )}
         </Button>
       </DialogTrigger>
-      <DialogContent className={cn("flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-md", compact && "max-h-[94dvh] w-[min(96vw,30rem)] gap-2 p-3")}>
+      <DialogContent className={cn("flex max-h-[90dvh] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl sm:max-w-md", compact && "max-h-[94dvh] w-[min(96vw,30rem)] gap-2 p-3")}>
         <DialogHeader className={cn(compact && "space-y-0.5 pr-6 text-left")}>
           <DialogTitle className={cn("font-display text-indigo-900", compact ? "text-lg" : "text-2xl")}>{t("friendsAcc.title")}</DialogTitle>
           <DialogDescription className={cn(compact && "text-xs")}>{t("friendsAcc.description")}</DialogDescription>

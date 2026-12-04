@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { createOnlineRoom, gameOverDialog, joinRoom, newPlayer, playStep } from "./helpers";
 
 test("partida online com espectador até o fim e revanche", async ({ browser }) => {

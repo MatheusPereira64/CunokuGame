@@ -292,7 +292,7 @@ export function WaitingRoom({
       className={cn(
         `felt-${mat}`,
         "flex items-center justify-center relative",
-        fit(isLandscape, "h-[100dvh] min-h-0 p-2 overflow-hidden", "min-h-[100dvh] p-4 sm:p-8")
+        fit(isLandscape, "h-[100dvh] min-h-0 p-2 overflow-hidden", "min-h-[100dvh] px-4 pb-4 pt-16 sm:p-8")
       )}
     >
       <div

@@ -28,7 +28,7 @@ export function FriendsInvite({
   return (
     <div className={fit(compact, "mt-2", "mt-1 mb-4")}>
       <div className="mb-1.5 text-xs font-bold uppercase tracking-wider text-white/60">{t("friends.title")}</div>
-      <div className={cn("grid gap-1.5", fit(compact, "grid-cols-2", "grid-cols-3"))}>
+      <div className="grid gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr))]">
         {shown.map((f) => (
           <div key={f.name} className="relative flex min-w-0 items-center gap-1.5 rounded-xl bg-white/10 p-1.5">
             <Avatar
@@ -37,7 +37,7 @@ export function FriendsInvite({
               hideLabel
               iconId={f.iconId as ProfileIconId | undefined}
               accent={f.accent as ProfileAccent | undefined}
-              className="shrink-0 scale-75"
+              className="-mx-1 shrink-0 scale-75"
             />
             <button
               type="button"

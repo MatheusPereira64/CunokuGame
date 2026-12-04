@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { dismissOverlays } from "./helpers";
 
 test("tutorial jogável guia as primeiras jogadas até o Cunoku", async ({ page }) => {

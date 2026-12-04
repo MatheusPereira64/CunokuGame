@@ -17,3 +17,6 @@ export function generateRoomCode(length = 4): string {
 export function newPlayerId(): string {
   return crypto.randomUUID();
 }
+
+/** Código de fechamento do socket substituído por uma conexão mais nova do mesmo jogador. */
+export const WS_REPLACED_CODE = 4000;
