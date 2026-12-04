@@ -1,5 +1,5 @@
 {
-  "name": "rest-express",
+  "name": "cunoku",
   "version": "1.4.6",
   "type": "module",
   "license": "UNLICENSED",
@@ -102,9 +102,6 @@
     "@cloudflare/workers-types": "^5.20260827.1",
     "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "1.56",
-    "@replit/vite-plugin-cartographer": "^0.4.4",
-    "@replit/vite-plugin-dev-banner": "^0.1.1",
-    "@replit/vite-plugin-runtime-error-modal": "^0.0.3",
     "@tailwindcss/typography": "^0.5.15",
     "@tailwindcss/vite": "^4.1.18",
     "@types/connect-pg-simple": "^7.0.3",
