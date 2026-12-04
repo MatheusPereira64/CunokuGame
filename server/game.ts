@@ -1,5 +1,6 @@
 import { Card, GameState, Player, Rank, RANKS, SUITS } from "@shared/schema";
 import { finalRoundsOf, powerEnabled, settleTournament } from "@shared/roomRules";
+import { decideWinner } from "@shared/teams";
 import { rememberAbilityReveal } from "@shared/botMemory";
 import { seededRandom, stateRandom } from "@shared/seededRandom";
 
@@ -630,10 +631,10 @@ export class GameLogic {
       player.score = player.hand.reduce((sum, card) => sum + card.value, 0);
     });
     
-    // Encontra o vencedor (menor pontuação)
-    const sortedPlayers = [...state.players].sort((a, b) => a.score - b.score);
-    state.winnerId = sortedPlayers[0].id;
+    // Vencedor: menor pontuação (em equipes, a dupla de menor soma)
+    decideWinner(state);
     settleTournament(state);
+    const sortedPlayers = state.players.filter((p) => p.id === state.winnerId);
     
     state.logs.push(`Game finished! Winner: ${sortedPlayers[0].name} with ${sortedPlayers[0].score} points`);
   }

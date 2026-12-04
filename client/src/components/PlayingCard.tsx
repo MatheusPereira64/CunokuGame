@@ -83,6 +83,15 @@ const EXTRA_BACKS: Partial<Record<CardBackId, { bg: string; seal: string; ink: s
     size: 20,
     pattern: (ink) => <path d="M2 14 L6 6 L10 12 L14 6 L18 14 Z" fill="none" stroke={ink} strokeWidth="1" opacity="0.4" />,
   },
+  // Kumo (nuvem): desafios da semana
+  kumo: {
+    bg: "#123a52",
+    seal: "#0b2638",
+    ink: "#cfe9f7",
+    glyph: "雲",
+    size: 22,
+    pattern: (ink) => <path d="M2 14 Q6 8 11 12 Q15 6 20 12" fill="none" stroke={ink} strokeWidth="1.2" opacity="0.4" strokeLinecap="round" />,
+  },
   // Natal: só em dezembro
   natal: {
     bg: "#7a1420",

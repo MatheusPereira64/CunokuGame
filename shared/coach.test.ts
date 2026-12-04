@@ -76,7 +76,7 @@ describe("conquistas de jogada", () => {
     s.players[0].knownCards = { "0": true };
     let tally = tallyAction(EMPTY_TALLY, s, "me", { type: "use_ability", ability: "queen", targetPlayerId: "bot" });
     tally = tallyAction(tally, s, "me", { type: "declare_finish" });
-    expect(tally).toEqual({ queensUsed: 1, cunokuBlind: true });
+    expect(tally).toEqual({ queensUsed: 1, cunokuBlind: true, powersUsed: 1 });
   });
 
   it("libera só as conquistas novas", () => {

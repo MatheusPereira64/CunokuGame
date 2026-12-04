@@ -1,4 +1,7 @@
 import { MatchReward, Player } from "@shared/schema";
+import type { ChallengeId } from "@shared/weeklyChallenges";
+import { WeeklyCompleted } from "@/components/WeeklyChallenges";
+import { TeamResult } from "./TeamResult";
 import type { GameState } from "@shared/schema";
 import { rematchLabelKey, TournamentStandings } from "./TournamentStandings";
 import { Button } from "@/components/Button";
@@ -40,6 +43,8 @@ interface GameOverModalProps {
   newFeats?: readonly FeatId[];
   /** Partida de torneio: classificação somada e botão de próxima partida */
   state?: GameState;
+  /** Desafios da semana completados nesta partida */
+  weeklyDone?: readonly ChallengeId[];
 }
 
 export function GameOverModal({
@@ -55,6 +60,7 @@ export function GameOverModal({
   dailyDay,
   newFeats = [],
   state,
+  weeklyDone = [],
 }: GameOverModalProps) {
   const isCompact = useIsCompactGame();
   const { toast } = useToast();
@@ -105,13 +111,18 @@ export function GameOverModal({
             {t("game.gameOver")}
           </DialogTitle>
           <DialogDescription className={cn(isCompact ? "text-sm" : "text-lg")}>
-            {t("game.winnerIs").replace("{player}", winnerName)}
+            {state?.winningTeam != null
+              ? t("teams.won", { team: state.winningTeam === 0 ? "A" : "B" })
+              : t("game.winnerIs").replace("{player}", winnerName)}
           </DialogDescription>
         </DialogHeader>
 
         <ScoreReveal players={players} winnerId={winnerId} localPlayerId={localPlayerId} localProfile={profile} compact={isCompact} />
 
+        {state && <TeamResult state={state} />}
         {state?.tournament && <TournamentStandings state={state} localPlayerId={localPlayerId} />}
+
+        <WeeklyCompleted ids={weeklyDone} />
 
         {newFeats.length > 0 && (
           <div className="mb-3 space-y-1.5">

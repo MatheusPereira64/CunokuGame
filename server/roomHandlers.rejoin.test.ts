@@ -256,13 +256,14 @@ describe("regras da sala de espera", () => {
     expect(session.rules).toBeUndefined();
 
     await handleSetRules(store, session, messenger, "ABCD", "p1", rules);
-    expect(session.rules).toEqual(rules);
+    // App antigo que não manda "teams": o servidor completa com o padrão (cada um por si)
+    expect(session.rules).toEqual({ ...rules, teams: false });
     const lobbies = sent.filter((s) => s.msg.type === "lobby_state");
     expect(lobbies.map((s) => s.to).sort()).toEqual(["p1", "p2"]);
-    expect(lobbies[0]!.msg.rules).toEqual(rules);
+    expect(lobbies[0]!.msg.rules).toEqual({ ...rules, teams: false });
 
     await handleStartGame(store, session, messenger, "ABCD", "p1", () => undefined);
-    expect(store.room.gameState?.rules).toEqual(rules);
+    expect(store.room.gameState?.rules).toEqual({ ...rules, teams: false });
     expect(store.room.gameState?.tournament).toMatchObject({ target: 100, match: 1 });
     // Relógio da vez segue a regra (30 s)
     const deadline = store.room.gameState?.turnDeadline ?? 0;

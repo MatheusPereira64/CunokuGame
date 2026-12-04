@@ -131,6 +131,13 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 0 L32 16 L16 32 L0 16 Z' fill='none' stroke='%23f2c94c' stroke-opacity='0.16' stroke-width='1'/%3E%3C/svg%3E");
 }
 
+/* Kumo: azul-céu com nuvens (desafios da semana) */
+.felt-kumo {
+  background-color: #123a52;
+  border-color: #3c6f8f;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='40' viewBox='0 0 56 40'%3E%3Cpath d='M4 26 Q12 14 22 22 Q30 10 40 22 Q46 16 52 24' fill='none' stroke='%23cfe9f7' stroke-opacity='0.14' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
 /* Natal: verde-pinheiro com flocos de neve (só em dezembro) */
 .felt-natal {
   background-color: #14432c;

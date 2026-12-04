@@ -1,5 +1,6 @@
 import { GameState, GameAction, Player } from "@shared/schema";
 import { finalRoundsOf, powerEnabled, settleTournament } from "@shared/roomRules";
+import { decideWinner } from "@shared/teams";
 import { rememberAbilityReveal } from "@shared/botMemory";
 import { BotPlayer } from "@/utils/botPlayer";
 import { randomFloat, randomInt, shuffleInPlace } from "@shared/secureRandom";
@@ -338,9 +339,10 @@ function calculateFinalScores(state: GameState): void {
     player.score = player.hand.reduce((sum, card) => sum + card.value, 0);
   });
 
-  const sortedPlayers = [...state.players].sort((a, b) => a.score - b.score);
-  state.winnerId = sortedPlayers[0].id;
+  // Vencedor: menor pontuação (em equipes, a dupla de menor soma)
+  decideWinner(state);
   settleTournament(state);
+  const sortedPlayers = state.players.filter((p) => p.id === state.winnerId);
   state.logs.push(`Game finished! Winner: ${sortedPlayers[0].name} with ${sortedPlayers[0].score} points`);
 }
 

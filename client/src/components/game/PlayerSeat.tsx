@@ -12,7 +12,7 @@ import { EmoteBubble } from "./EmotePicker";
 import { SeatNoticeChip, useSeatNotice } from "./seatNotice";
 import { swapCardStyle, useSwapHighlights } from "./swapHighlight";
 import { SwapBadge } from "./SwapBadge";
-import { seatDetail } from "./helpers";
+import { seatDetail, seatDetailWithTeam } from "./helpers";
 import { useTargetingSpread } from "./targetingRules";
 import { isCardDealt, useDealProgress } from "@/components/animations/dealStore";
 import { slotKey, useTableHold } from "@/components/animations/tableHold";
@@ -91,6 +91,8 @@ function seatLayout(side: SeatSide) {
 
 interface PlayerSeatProps {
   player: Player;
+  /** 2 contra 2: equipe do jogador */
+  team?: 0 | 1 | null;
   isActive: boolean;
   /** Fim de jogo: revela todas as cartas */
   showAllCards: boolean;
@@ -123,6 +125,7 @@ interface PlayerSeatProps {
 
 export function PlayerSeat({
   player,
+  team = null,
   isActive,
   showAllCards,
   revealedCardKeys,
@@ -237,7 +240,7 @@ export function PlayerSeat({
       <Avatar
         name={player.name}
         isBot={player.isBot}
-        detail={seatDetail(player, skipNextTurnIds, t)}
+        detail={seatDetailWithTeam(seatDetail(player, skipNextTurnIds, t), team, t)}
         isActive={isActive}
         compact={compact || isCompact}
         iconId={player.iconId as ProfileIconId | undefined}

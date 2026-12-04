@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { GameState, Player, Rank } from "./schema";
+import { tournamentPointsOf } from "./teams";
 
 /**
  * Regras da sala: o host escolhe antes de começar (offline, quem cria a partida).
@@ -29,10 +30,12 @@ export const roomRulesSchema = z.object({
   finalRounds: z.number().refine((n) => (FINAL_ROUNDS_OPTIONS as readonly number[]).includes(n)),
   powersOff: z.array(z.enum(POWER_GROUP_IDS as [PowerGroup, ...PowerGroup[]])).max(POWER_GROUP_IDS.length),
   tournamentTarget: z.number().refine((n) => (TOURNAMENT_OPTIONS as readonly number[]).includes(n)),
+  /** 2 contra 2 (só vale com exatamente 4 jogadores) */
+  teams: z.boolean().default(false),
 });
 export type RoomRules = z.infer<typeof roomRulesSchema>;
 
-export const DEFAULT_RULES: RoomRules = { turnSeconds: 60, finalRounds: 3, powersOff: [], tournamentTarget: 0 };
+export const DEFAULT_RULES: RoomRules = { turnSeconds: 60, finalRounds: 3, powersOff: [], tournamentTarget: 0, teams: false };
 
 export function rulesOf(state: Pick<GameState, "rules">): RoomRules {
   return { ...DEFAULT_RULES, ...state.rules };
@@ -43,7 +46,8 @@ export function isDefaultRules(rules: RoomRules): boolean {
     rules.turnSeconds === DEFAULT_RULES.turnSeconds &&
     rules.finalRounds === DEFAULT_RULES.finalRounds &&
     rules.powersOff.length === 0 &&
-    rules.tournamentTarget === 0
+    rules.tournamentTarget === 0 &&
+    !rules.teams
   );
 }
 
@@ -100,7 +104,7 @@ function championOf(totals: Record<string, number>, players: Player[]): string |
 export function settleTournament(state: GameState): void {
   const t = state.tournament;
   if (!t || !state.winnerId || t.settledMatch === t.match) return;
-  for (const p of state.players) t.totals[p.id] = (t.totals[p.id] ?? 0) + p.score;
+  for (const p of state.players) t.totals[p.id] = (t.totals[p.id] ?? 0) + tournamentPointsOf(state, p);
   t.settledMatch = t.match;
   if (state.players.some((p) => (t.totals[p.id] ?? 0) >= t.target)) t.championId = championOf(t.totals, state.players);
 }

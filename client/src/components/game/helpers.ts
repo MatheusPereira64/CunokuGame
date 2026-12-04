@@ -124,3 +124,13 @@ export function abilityMessage(action: AbilityAction, myId: string): Record<stri
       return { type: "use_ability", ability: action.kind };
   }
 }
+
+/** Texto embaixo do avatar: a equipe (2 contra 2) e o aviso do assento, quando houver. */
+export function seatDetailWithTeam(
+  detail: string | null,
+  team: 0 | 1 | null | undefined,
+  t: (key: string, vars?: Record<string, string>) => string,
+): string | null {
+  const teamText = team == null ? null : t("teams.seat", { team: team === 0 ? "A" : "B" });
+  return [teamText, detail].filter(Boolean).join(" · ") || null;
+}

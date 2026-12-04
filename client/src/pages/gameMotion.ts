@@ -1,4 +1,5 @@
 import { GameState, Card } from "@shared/schema";
+import { didPlayerWin } from "@shared/teams";
 import { isMetricReporter, matchMetricFromState, reportMatchMetric } from "@/lib/metrics";
 import { audioManager } from "@/utils/audioManager";
 import { addMatchToHistory, historyEntryFromState } from "@/lib/matchHistory";
@@ -251,7 +252,9 @@ export function syncFinishedMatch(args: {
   const { winnerId, me, playerId } = args;
   if (!winnerId || !me || !playerId) return;
   args.setGameOverModalOpen(true);
-  if (winnerId === playerId) audioManager.playGameWon();
+  // Em equipes, a vitória vale para os dois parceiros
+  const won = args.state ? didPlayerWin(args.state, playerId) : winnerId === playerId;
+  if (won) audioManager.playGameWon();
   else audioManager.playGameLost();
   // Toda partida offline usa a rota /game/offline: o id único dela é o playerId
   const matchId = args.isOffline ? playerId : args.roomCode;
@@ -270,7 +273,6 @@ export function syncFinishedMatch(args: {
     reportMatchMetric(entry.id, matchMetricFromState(args.state, args.isOffline, difficulty));
   }
   if (hasRecordedMatchStats(matchId)) return;
-  const won = winnerId === playerId;
   recordMatchResult({ won, finalScore: me.score });
   markMatchStatsRecorded(matchId);
   if (!isRankLoggedIn()) return;

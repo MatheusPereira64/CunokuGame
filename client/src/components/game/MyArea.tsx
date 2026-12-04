@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { teamOf } from "@shared/teams";
 import { motion } from "framer-motion";
 import { GameState, Player, Card } from "@shared/schema";
 import { Avatar } from "@/components/Avatar";
@@ -7,7 +8,7 @@ import { DeclarerBadge } from "./PlayerSeat";
 import { PersonalAlertBubble } from "./seatNotice";
 import { useSwapHighlights } from "./swapHighlight";
 import { MyHandCard, type HandCardState, type HandLayout } from "./MyHandCard";
-import { seatDetail } from "./helpers";
+import { seatDetail, seatDetailWithTeam } from "./helpers";
 import { Button } from "@/components/Button";
 import { cn, fit } from "@/lib/utils";
 import { useIsCompactGame } from "@/hooks/use-landscape";
@@ -155,7 +156,7 @@ export function MyArea({ gameState, me, isMyTurn, phase, sendAction, registerCar
       </div>
 
       <div className={cn("absolute right-full bottom-0", fit(isCompact, "mr-1", "mr-3"))} data-player-target={me.id}>
-        <Avatar name={me.name} detail={seatDetail(me, gameState.skipNextTurnIds, t)} isActive={isMyTurn} position="left" compact={isCompact} iconId={profile.iconId} accent={profile.accent} />
+        <Avatar name={me.name} detail={seatDetailWithTeam(seatDetail(me, gameState.skipNextTurnIds, t), teamOf(gameState, me.id), t)} isActive={isMyTurn} position="left" compact={isCompact} iconId={profile.iconId} accent={profile.accent} />
         <DeclarerBadge show={!gameState.winnerId && !!gameState.isFinalRound && gameState.finalRoundDeclarerId === me.id} />
         <EmoteBubble emoteId={emoteId} className="right-full top-0 mr-1" />
       </div>

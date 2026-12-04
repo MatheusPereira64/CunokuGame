@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { didPlayerWin } from "@shared/teams";
 import type { GameState } from "@shared/schema";
 
 /** Últimas partidas deste aparelho (todas as modalidades), da mais recente para a mais antiga. */
@@ -61,7 +62,7 @@ export function historyEntryFromState(args: {
     id: args.id,
     at: args.now ?? Date.now(),
     mode,
-    won: state.winnerId === playerId,
+    won: didPlayerWin(state, playerId),
     place: ranked.findIndex((p) => p.id === playerId) + 1,
     myScore: me.score,
     rounds: state.round,
@@ -70,7 +71,7 @@ export function historyEntryFromState(args: {
       score: p.score,
       isMe: p.id === playerId,
       isBot: p.isBot,
-      won: p.id === state.winnerId,
+      won: didPlayerWin(state, p.id),
       declared: p.id === state.finalRoundDeclarerId,
     })),
   };

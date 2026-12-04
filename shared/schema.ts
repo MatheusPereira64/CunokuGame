@@ -76,6 +76,8 @@ export interface GameState {
   rules?: import("./roomRules").RoomRules;
   /** Torneio: pontos somados partida a partida até alguém passar da meta */
   tournament?: import("./roomRules").TournamentState;
+  /** 2 contra 2: equipe vencedora (0 = A, 1 = B) */
+  winningTeam?: 0 | 1 | null;
   /** Rodada em que alguém declarou Cunoku (para as estatísticas) */
   declaredRound?: number | null;
   /** Bots: ids das cartas dos outros que cada bot já viu (nunca enviado aos clientes). */

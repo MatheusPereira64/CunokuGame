@@ -1,4 +1,6 @@
 import { ReactNode, RefObject, useEffect, useState } from "react";
+import type { ChallengeId } from "@shared/weeklyChallenges";
+import { teamOf } from "@shared/teams";
 import { rematchLabelKey } from "@/components/game/TournamentStandings";
 import { rulesOf, type RoomRules } from "@shared/roomRules";
 import { GameState, Card, Player, GameAction, MatchReward } from "@shared/schema";
@@ -360,6 +362,7 @@ function ArcSeat({
       compact={opponents.length >= 3 || isCompact}
       emoteId={emoteId}
       isDeclarer={isDeclarer(gameState, player.id)}
+      team={teamOf(gameState, player.id)}
       heldCard={heldCardOf(gameState, player.id)}
       reconnectSeconds={reconnectSecondsOf(gameState, player.id)}
       sealedCardIds={sealedIds(gameState)}
@@ -388,6 +391,7 @@ function RowSeats(props: Omit<Parameters<typeof ArcSeats>[0], "isCompact">) {
           compact
           emoteId={activeEmotes[p.id]}
           isDeclarer={isDeclarer(gameState, p.id)}
+          team={teamOf(gameState, p.id)}
           heldCard={heldCardOf(gameState, p.id)}
           reconnectSeconds={reconnectSecondsOf(gameState, p.id)}
           sealedCardIds={sealedIds(gameState)}
@@ -640,6 +644,8 @@ export function ActiveTable(props: {
   professorTip: (CoachTip & { id: number }) | null;
   onProfessorTipDone: () => void;
   newFeats: readonly FeatId[];
+  /** Desafios da semana completados nesta partida */
+  weeklyDone?: readonly ChallengeId[];
   /** Partida do tutorial jogável: o balão guia as primeiras jogadas */
   tutorial?: boolean;
 }) {
@@ -736,6 +742,7 @@ export function ActiveTable(props: {
           onRematch={onRematch}
           dailyDay={gameState.dailyDay ?? undefined}
           newFeats={props.newFeats}
+          weeklyDone={props.weeklyDone}
           state={gameState}
         />
       ) : null}

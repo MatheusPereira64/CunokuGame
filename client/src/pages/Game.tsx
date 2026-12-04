@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useState, useRef, useCallback, useSyncExternalStore } from "react";
+import type { ChallengeId } from "@shared/weeklyChallenges";
+import { markWeeklyRecorded, recordWeeklyMatch } from "@/lib/weekly";
 import { carryToNextMatch } from "@shared/roomRules";
 import { beginDeal, endDeal } from "@/components/animations/dealStore";
 import { afterPileLanding, holdFace, holdPileCard, holdSlot, releaseAll, releaseFace, slotKey } from "@/components/animations/tableHold";
@@ -219,15 +221,26 @@ export default function Game() {
 
   // Conquistas: avaliadas uma vez quando a partida termina; a revanche zera a contagem
   const [newFeats, setNewFeats] = useState<readonly FeatId[]>([]);
+  const [weeklyDone, setWeeklyDone] = useState<readonly ChallengeId[]>([]);
   useEffect(() => {
     const state = gameStateRef.current;
     if (!state?.winnerId) {
       tallyRef.current = EMPTY_TALLY;
       setNewFeats([]);
+      setWeeklyDone([]);
       return;
     }
-    const earned = evaluateFeats({ state, playerId, tally: tallyRef.current, vsProfessor, already: loadFeats() });
-    if (earned.length === 0) return;
+    if (isSpectator) return;
+    const before = loadFeats();
+    // Desafios da semana: uma vez por partida (recarregar a página no fim não conta de novo);
+    // o tutorial não vale
+    const matchKey = `${playerId}:${state.winnerId}:${state.players.map((p) => p.score).join(",")}`;
+    const weekly = inTutorial || !markWeeklyRecorded(matchKey)
+      ? { completed: [], feats: [] }
+      : recordWeeklyMatch({ state, playerId, tally: tallyRef.current, vsBots: isOffline, difficulty: botDifficulty });
+    setWeeklyDone(weekly.completed);
+    const earned = [...evaluateFeats({ state, playerId, tally: tallyRef.current, vsProfessor, already: before }), ...weekly.feats];
+    if (earned.length === 0 && weekly.completed.length === 0) return;
     addFeats(earned);
     setNewFeats(earned);
     setTimeout(() => audioManager.playAchievement(), 1200);
@@ -793,6 +806,7 @@ export default function Game() {
       tutorial={inTutorial}
       onProfessorTipDone={clearProfessorTip}
       newFeats={newFeats}
+      weeklyDone={weeklyDone}
     />
   );
 }

@@ -18,6 +18,9 @@ export const EMOTES = [
   { id: "ninja", emoji: "🥷" },
   { id: "crown", emoji: "👑" },
   { id: "grad", emoji: "🎓" },
+  // Exclusivos dos desafios da semana
+  { id: "rocket", emoji: "🚀" },
+  { id: "medal", emoji: "🏅" },
 ] as const;
 
 export type EmoteId = (typeof EMOTES)[number]["id"];
@@ -43,6 +46,8 @@ export const EMOTE_MOTION: Record<string, "bounce" | "wobble" | "pulse" | "shake
   ninja: "shake",
   crown: "spin",
   grad: "bounce",
+  rocket: "bounce",
+  medal: "spin",
   wind_effect: "spin",
 };
 

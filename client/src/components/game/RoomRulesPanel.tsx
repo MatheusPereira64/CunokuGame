@@ -69,6 +69,7 @@ export function rulesSummary(rules: RoomRules, t: (k: string, v?: Record<string,
   parts.push(t("roomRules.sumFinal", { count: String(rules.finalRounds) }));
   parts.push(rules.powersOff.length === 0 ? t("roomRules.sumAllPowers") : t("roomRules.sumPowersOff", { count: String(rules.powersOff.length) }));
   parts.push(rules.tournamentTarget > 0 ? t("roomRules.sumTournament", { points: String(rules.tournamentTarget) }) : t("roomRules.sumSingle"));
+  if (rules.teams) parts.push(t("roomRules.sumTeams"));
   return parts.join(" · ");
 }
 
@@ -139,6 +140,17 @@ export function RoomRulesPanel({
               onChange={(tournamentTarget) => set({ tournamentTarget })}
             />
             {rules.tournamentTarget > 0 && <p className={cn("mt-1 text-[11px]", c.muted)}>{t("roomRules.tournamentHint", { points: String(rules.tournamentTarget) })}</p>}
+          </div>
+          <div>
+            <div className={cn("mb-1 text-[11px] font-semibold", c.label)}>{t("roomRules.teams")}</div>
+            <Chips
+              tone={tone}
+              value={rules.teams ? "on" : "off"}
+              options={["off", "on"] as const}
+              label={(v) => t(v === "on" ? "roomRules.teamsOn" : "roomRules.teamsOff")}
+              onChange={(v) => set({ teams: v === "on" })}
+            />
+            {rules.teams && <p className={cn("mt-1 text-[11px]", c.muted)}>{t("roomRules.teamsHint")}</p>}
           </div>
           <div>
             <div className={cn("mb-1 text-[11px] font-semibold", c.label)}>{t("roomRules.powers")}</div>
