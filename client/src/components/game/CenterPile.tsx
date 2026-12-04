@@ -1,4 +1,5 @@
 import { RefObject } from "react";
+import { powerEnabled } from "@shared/roomRules";
 import { useDealProgress } from "@/components/animations/dealStore";
 import { useTableHold, visiblePileIndex } from "@/components/animations/tableHold";
 import { rememberDrawnSlot } from "@/components/animations/flyingCard";
@@ -120,7 +121,7 @@ export function CenterPile({
                     {t("game.mustReplace")}
                   </div>
                 )}
-                {!gameState.forcedReplace && hasSpecialAbility(gameState.drawnCard) && !gameState.drawnFromDiscard && (
+                {!gameState.forcedReplace && hasSpecialAbility(gameState.drawnCard) && powerEnabled(gameState, gameState.drawnCard.rank) && !gameState.drawnFromDiscard && (
                   <Button
                     size="sm"
                     variant="primary"

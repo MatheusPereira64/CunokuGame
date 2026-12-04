@@ -72,6 +72,12 @@ export interface GameState {
   sealedCards?: { cardId: string; sealerId: string }[];
   /** Valete: a carta comprada precisa substituir uma da mão. */
   forcedReplace?: boolean;
+  /** Regras escolhidas pelo host; sem elas vale o jogo padrão */
+  rules?: import("./roomRules").RoomRules;
+  /** Torneio: pontos somados partida a partida até alguém passar da meta */
+  tournament?: import("./roomRules").TournamentState;
+  /** Rodada em que alguém declarou Cunoku (para as estatísticas) */
+  declaredRound?: number | null;
   /** Bots: ids das cartas dos outros que cada bot já viu (nunca enviado aos clientes). */
   botSeen?: Record<string, string[]>;
   /** Coringa: já revelou as cartas e falta decidir a troca forçada. */

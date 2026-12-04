@@ -1,4 +1,6 @@
 import { MatchReward, Player } from "@shared/schema";
+import type { GameState } from "@shared/schema";
+import { rematchLabelKey, TournamentStandings } from "./TournamentStandings";
 import { Button } from "@/components/Button";
 import { cn } from "@/lib/utils";
 import { Award, Trophy } from "lucide-react";
@@ -36,6 +38,8 @@ interface GameOverModalProps {
   dailyDay?: string;
   /** Conquistas desbloqueadas nesta partida */
   newFeats?: readonly FeatId[];
+  /** Partida de torneio: classificação somada e botão de próxima partida */
+  state?: GameState;
 }
 
 export function GameOverModal({
@@ -50,6 +54,7 @@ export function GameOverModal({
   onRematch,
   dailyDay,
   newFeats = [],
+  state,
 }: GameOverModalProps) {
   const isCompact = useIsCompactGame();
   const { toast } = useToast();
@@ -106,6 +111,8 @@ export function GameOverModal({
 
         <ScoreReveal players={players} winnerId={winnerId} localPlayerId={localPlayerId} localProfile={profile} compact={isCompact} />
 
+        {state?.tournament && <TournamentStandings state={state} localPlayerId={localPlayerId} />}
+
         {newFeats.length > 0 && (
           <div className="mb-3 space-y-1.5">
             {newFeats.map((feat) => (
@@ -149,7 +156,7 @@ export function GameOverModal({
         <div className={cn("flex gap-2", isCompact ? "flex-row [&>*]:flex-1" : "flex-col")}>
           {onRematch && (
             <Button onClick={onRematch} className="w-full">
-              {t("game.playAgain")}
+              {t(state ? rematchLabelKey(state) : "game.playAgain")}
             </Button>
           )}
           {reward?.daily && dailyDay && (

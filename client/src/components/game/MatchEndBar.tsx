@@ -12,11 +12,14 @@ export function MatchEndBar({
   compact,
   onRematch,
   onShowResult,
+  rematchLabel = "game.playAgain",
 }: {
   compact: boolean;
   /** Ausente para quem só assiste e no desafio diário */
   onRematch?: () => void;
   onShowResult: () => void;
+  /** Texto do botão (torneio: "Próxima partida") */
+  rematchLabel?: string;
 }) {
   const { t } = useI18n();
   // A posição fica no wrapper: a animação do Framer sobrescreveria o translate de centralizar
@@ -35,7 +38,7 @@ export function MatchEndBar({
       {onRematch && (
         <Button size={compact ? "sm" : "md"} onClick={onRematch}>
           <RotateCcw className="mr-2 h-4 w-4" />
-          {t("game.playAgain")}
+          {t(rematchLabel)}
         </Button>
       )}
       <Button

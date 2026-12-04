@@ -1,6 +1,7 @@
 import type { GameAction, GameState } from "./schema";
 import { HAND_LIMIT, isSealed, replaceableIndexes } from "./cardPowers";
 import { stateRandom } from "./seededRandom";
+import { powerEnabled } from "./roomRules";
 import { hasSeenCard, seenCardsOf } from "./botMemory";
 
 /** O bot sabe o valor da carta: olhou para ela ou a trouxe de um oponente numa troca. */
@@ -59,9 +60,25 @@ function queenAction(state: GameState, playerIndex: number): GameAction | null {
 }
 
 export function decideBotTurn(state: GameState, playerIndex: number, difficulty: BotDifficulty): GameAction {
-  if (state.drawnCard && state.turnPhase === "action") return decideAction(state, playerIndex, difficulty);
+  if (state.drawnCard && state.turnPhase === "action") {
+    const action = decideAction(state, playerIndex, difficulty);
+    // Poder desligado nas regras da sala: a carta é decidida só pelos pontos
+    if (action.type === "use_ability" && !powerEnabled(state, state.drawnCard.rank)) return plainCardAction(state, playerIndex);
+    return action;
+  }
   // Só se compra do baralho: a pilha de descarte não é uma fonte de compra
   return { type: "draw_deck" };
+}
+
+/** Sem poder: troca a pior carta conhecida se a comprada for menor, ou põe carta baixa numa desconhecida. */
+function plainCardAction(state: GameState, playerIndex: number): GameAction {
+  const player = state.players[playerIndex];
+  const drawn = state.drawnCard!;
+  const free = replaceableIndexes(state, player);
+  const known = free.filter((i) => player.knownCards[i.toString()]);
+  const worst = known.reduce<number | null>((best, i) => (best === null || player.hand[i]!.value > player.hand[best]!.value ? i : best), null);
+  if (worst !== null && player.hand[worst]!.value > drawn.value) return { type: "replace_card", handIndex: worst };
+  return lowCardIntoUnknown(state, playerIndex, 3) ?? { type: "discard_drawn" };
 }
 
 function decideAction(state: GameState, playerIndex: number, difficulty: BotDifficulty): GameAction {

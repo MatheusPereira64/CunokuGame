@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { DEFAULT_RULES, newTournament, type RoomRules } from "@shared/roomRules";
+import { RoomRulesPanel } from "@/components/game/RoomRulesPanel";
 import { FriendsDialog } from "@/components/FriendsDialog";
 import { createTutorialGame } from "@/utils/tutorialGame";
 import { OfflineNotice } from "@/components/OfflineNotice";
@@ -55,6 +57,7 @@ function botLevel(difficulty: MenuDifficulty): "easy" | "medium" | "hard" {
 
 function startOfflineBots(args: {
   name: string;
+  rules: RoomRules;
   botCount: number;
   botDifficulty: MenuDifficulty;
   setLocation: (path: string) => void;
@@ -65,7 +68,7 @@ function startOfflineBots(args: {
     const level = botLevel(args.botDifficulty);
     // Tutorial: um bot só e as primeiras compras arrumadas para ensinar
     const tutorial = args.botDifficulty === "tutorial";
-    const { gameState, playerId } = tutorial ? createTutorialGame(args.name) : createOfflineGame(args.name, args.botCount, level);
+    const { gameState, playerId } = tutorial ? createTutorialGame(args.name) : createOfflineGame(args.name, args.botCount, level, { rules: args.rules, tournament: newTournament(args.rules.tournamentTarget) });
     if (!gameState?.players?.length) throw new Error("Failed to create game state");
     sessionStorage.setItem(`offline_game_${playerId}`, JSON.stringify(gameState));
     sessionStorage.setItem(`offline_player_${playerId}`, playerId);
@@ -174,6 +177,7 @@ export default function Home() {
   const [botDifficulty, setBotDifficulty] = useState<MenuDifficulty>("medium");
   const [botCount, setBotCount] = useState<number>(2);
   const [botCountOpen, setBotCountOpen] = useState(false);
+  const [botRules, setBotRules] = useState<RoomRules>(DEFAULT_RULES);
   const [botDifficultyOpen, setBotDifficultyOpen] = useState(false);
   // Novos estados para Create New Game
   const [maxPlayers, setMaxPlayers] = useState<number>(4);
@@ -214,7 +218,7 @@ export default function Home() {
   const handleCreate = async () => {
     if (!name) return toast({ title: t("error.nameRequired"), description: t("error.nameRequiredDesc"), variant: "destructive" });
     if (gameMode === "vs_bots") {
-      startOfflineBots({ name, botCount, botDifficulty, setLocation, toast, t });
+      startOfflineBots({ name, rules: botRules, botCount, botDifficulty, setLocation, toast, t });
       return;
     }
     const mode: NetworkMode = networkChoice || "server";
@@ -769,6 +773,10 @@ export default function Home() {
                     </Select>
                   </div>
                 </div>
+                {/* O tutorial tem partida própria: regras só nas partidas normais */}
+                {botDifficulty !== "tutorial" && (
+                  <RoomRulesPanel rules={botRules} onChange={setBotRules} tone="light" withTurnTime={false} compact={isLandscapeMenu} />
+                )}
                 {!isLandscapeMenu && (
                   <Button className={dialogCtaClass} onClick={handleCreate}>
                     {t("bots.startGame")} <ArrowRight className="ml-2 w-4 h-4" />

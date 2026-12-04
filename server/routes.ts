@@ -19,6 +19,7 @@ import {
   handlePlayerAction,
   handlePlayerDisconnect,
   handleRematch,
+  handleSetRules,
   handleStartGame,
   resolveDisconnectedTurn,
   resolveTimedOutTurn,
@@ -497,6 +498,13 @@ export function registerRoutes(
             playerId,
             scheduleNextBotTurn,
           );
+        }
+
+        if (msg.type === "set_rules") {
+          if (!currentRoom || !currentPlayer) return;
+          const live = getOrCreateLive(currentRoom);
+          await handleSetRules(storage, live.session, makeMessenger(currentRoom), currentRoom, currentPlayer, msg.rules);
+          return;
         }
 
         if (msg.type === "rematch") {

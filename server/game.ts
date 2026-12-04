@@ -1,4 +1,5 @@
 import { Card, GameState, Player, Rank, RANKS, SUITS } from "@shared/schema";
+import { finalRoundsOf, powerEnabled, settleTournament } from "@shared/roomRules";
 import { rememberAbilityReveal } from "@shared/botMemory";
 import { seededRandom, stateRandom } from "@shared/seededRandom";
 
@@ -15,7 +16,6 @@ import {
   resolveAbilityTargets,
   moveToNextPlayer,
   skipNextTurn,
-  FINAL_ROUNDS,
   isSealed,
   JOKER_REVEAL_MS,
   KING_REVEAL_MS,
@@ -46,7 +46,7 @@ type ActionResult = {
 export class GameLogic {
   static createInitialState(
     players: Player[],
-    options: { seed?: string; dailyDay?: string } = {},
+    options: { seed?: string; dailyDay?: string } & Pick<GameState, "rules" | "tournament"> = {},
   ): GameState {
     // Cria baralho baseado no número de jogadores
     // Para cada jogador adicional além de 2, adiciona mais um baralho completo
@@ -82,6 +82,8 @@ export class GameLogic {
       isFinalRound: false,
       ...(options.seed ? { seed: options.seed } : {}),
       ...(options.dailyDay ? { dailyDay: options.dailyDay } : {}),
+      ...(options.rules ? { rules: options.rules } : {}),
+      ...(options.tournament ? { tournament: options.tournament } : {}),
     };
   }
 
@@ -392,6 +394,8 @@ export class GameLogic {
 
   private static applyDrawnAbility(newState: GameState, action: any, playerId: string, playerIndex: number): ActionResult {
     if (!newState.drawnCard || newState.drawnFromDiscard || newState.forcedReplace) return { newState };
+    // Poder desligado nas regras da sala: a carta vale só os pontos
+    if (!powerEnabled(newState, newState.drawnCard.rank)) return { newState };
     // Só quem está na vez usa a carta comprada
     if (newState.currentPlayerIndex !== playerIndex) return { newState };
     const abilityRank = newState.drawnCard.rank;
@@ -567,11 +571,13 @@ export class GameLogic {
       newState.logs.push(`${newState.players[playerIndex].name} cannot declare finish yet. Need at least 5 rounds.`);
       return { newState };
     }
+    const finalRounds = finalRoundsOf(newState);
     newState.finalRoundDeclarerId = playerId;
     newState.isFinalRound = true;
-    newState.finalRoundsLeft = FINAL_ROUNDS;
+    newState.finalRoundsLeft = finalRounds;
+    newState.declaredRound = newState.round;
     newState.turnPhase = "draw";
-    newState.logs.push(`${newState.players[playerIndex].name} declarou CUNOKU! Faltam ${FINAL_ROUNDS} rodadas.`);
+    newState.logs.push(`${newState.players[playerIndex].name} declarou CUNOKU! Faltam ${finalRounds} rodadas.`);
     return { newState };
   }
 
@@ -627,6 +633,7 @@ export class GameLogic {
     // Encontra o vencedor (menor pontuação)
     const sortedPlayers = [...state.players].sort((a, b) => a.score - b.score);
     state.winnerId = sortedPlayers[0].id;
+    settleTournament(state);
     
     state.logs.push(`Game finished! Winner: ${sortedPlayers[0].name} with ${sortedPlayers[0].score} points`);
   }

@@ -152,7 +152,9 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
               isFinalRound: false,
               finalRoundDeclarerId: null,
               winnerId: null,
-              logs: []
+              logs: [],
+              // Regras escolhidas pelo host (mostradas na sala de espera)
+              ...((message as any).rules ? { rules: (message as any).rules } : {}),
             };
             console.log("Setting game state to lobby state with", lobbyState.players.length, "players:", lobbyState.players.map(p => p.name));
             setGameState(lobbyState);

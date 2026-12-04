@@ -1,4 +1,6 @@
 import { ReactNode, RefObject, useEffect, useState } from "react";
+import { rematchLabelKey } from "@/components/game/TournamentStandings";
+import { rulesOf, type RoomRules } from "@shared/roomRules";
 import { GameState, Card, Player, GameAction, MatchReward } from "@shared/schema";
 import type { EmoteId } from "@shared/emotes";
 import { PlayingCard } from "@/components/PlayingCard";
@@ -719,7 +721,7 @@ export function ActiveTable(props: {
         </>
       ) : null}
       {gameState.winnerId && !props.gameOverOpen ? (
-        <MatchEndBar compact={isCompact} onRematch={onRematch} onShowResult={() => props.onGameOverOpenChange(true)} />
+        <MatchEndBar compact={isCompact} onRematch={onRematch} rematchLabel={rematchLabelKey(gameState)} onShowResult={() => props.onGameOverOpenChange(true)} />
       ) : null}
       {gameState.winnerId ? (
         <GameOverModal
@@ -734,6 +736,7 @@ export function ActiveTable(props: {
           onRematch={onRematch}
           dailyDay={gameState.dailyDay ?? undefined}
           newFeats={props.newFeats}
+          state={gameState}
         />
       ) : null}
     </div>
@@ -797,6 +800,8 @@ export function renderPregame(args: {
   networkMode: "lan" | "server";
   lanJoinUrl: string | null;
   onStart: () => void;
+  /** Host alterou as regras na sala de espera */
+  onChangeRules?: (rules: RoomRules) => void;
 }) {
   if (!args.playerId || (!args.isOffline && !args.roomCode)) {
     return <div className="h-screen flex items-center justify-center">{args.t("game.invalidUrl")}</div>;
@@ -823,6 +828,8 @@ export function renderPregame(args: {
       quickMatch={args.fromQueue}
       startCountdown={args.fromQueue ? args.queueCountdown : null}
       onStart={args.onStart}
+      rules={rulesOf(args.gameState)}
+      onChangeRules={args.isHost && !args.fromQueue ? args.onChangeRules : undefined}
     />
   );
 }

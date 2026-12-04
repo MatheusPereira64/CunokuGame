@@ -5,7 +5,8 @@ import { QUIET_APP_SCRIPT } from "./fixtures";
 export async function dismissOverlays(page: Page) {
   for (const name of ["Agora não", "Pular", "Não mostrar dicas", "Entendi"]) {
     const button = page.getByRole("button", { name, exact: true });
-    if (await button.isVisible().catch(() => false)) await button.click().catch(() => undefined);
+    // Limite curto: uma dica atrás do painel de fim de jogo não pode prender o teste
+    if (await button.isVisible().catch(() => false)) await button.click({ timeout: 1500 }).catch(() => undefined);
   }
 }
 
@@ -14,16 +15,18 @@ export async function playStep(page: Page, declare = false) {
   await dismissOverlays(page);
   if (declare) {
     const cunoku = page.getByRole("button", { name: "CUNOKU", exact: true });
-    if (await cunoku.isVisible().catch(() => false)) return cunoku.click().catch(() => undefined);
+    if (await cunoku.isVisible().catch(() => false)) return cunoku.click({ timeout: 1500 }).catch(() => undefined);
   }
   const discard = page.getByRole("button", { name: "Descartar", exact: true });
-  if (await discard.isVisible().catch(() => false)) return discard.click().catch(() => undefined);
+  if (await discard.isVisible().catch(() => false)) return discard.click({ timeout: 1500 }).catch(() => undefined);
   const deck = page.getByRole("button", { name: /BARALHO/ });
   if (await deck.isEnabled().catch(() => false)) await deck.click({ timeout: 1500 }).catch(() => undefined);
 }
 
 export function gameOverDialog(page: Page) {
-  return page.getByRole("dialog").getByText("Fim de Jogo", { exact: true });
+  // Pelo título visível do painel: com outra camada aberta por cima, o painel fica fora da árvore de
+  // acessibilidade (aria-hidden) e a busca por papel "dialog" deixava de achá-lo
+  return page.locator("[role=dialog] h2", { hasText: "Fim de Jogo" });
 }
 
 /** Página nova em um contexto próprio: cada jogador com o seu armazenamento, como aparelhos diferentes. */

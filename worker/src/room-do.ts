@@ -12,6 +12,7 @@ import {
   handlePlayerAction,
   handlePlayerDisconnect,
   handleRematch,
+  handleSetRules,
   handleStartGame,
   resolveDisconnectedTurn,
   resolveTimedOutTurn,
@@ -26,6 +27,7 @@ import { notifyAccount, pushConfigFromEnv } from "../../shared/push/pushStore";
 import { maybeTurnPush } from "../../shared/push/notices";
 import { DoBackedStorage, LatestStateWriter } from "./doBackedStorage";
 import type { Env } from "./env";
+import type { RoomRules } from "../../shared/roomRules";
 
 type Attachment = {
   playerId: string | null;
@@ -71,6 +73,7 @@ export class RoomDurableObject extends DurableObject<Env> {
       roomCode?: string;
       rankPlayerIds?: [string, string][];
       looks?: [string, PlayerLook][];
+      rules?: RoomRules;
     }>("session");
     if (stored) {
       this.session = {
@@ -79,6 +82,7 @@ export class RoomDurableObject extends DurableObject<Env> {
         playerLooks: new Map(stored.looks || []),
         bots: deserializeBots(stored.bots || []),
         rankPlayerIds: new Map(stored.rankPlayerIds || []),
+        ...(stored.rules ? { rules: stored.rules } : {}),
       };
       if (stored.roomCode) this.roomCode = stored.roomCode;
     }
@@ -92,6 +96,7 @@ export class RoomDurableObject extends DurableObject<Env> {
       bots: serializeBots(this.session.bots),
       roomCode: this.roomCode,
       rankPlayerIds: Array.from(this.session.rankPlayerIds.entries()),
+      rules: this.session.rules,
     });
   }
 
@@ -328,6 +333,13 @@ export class RoomDurableObject extends DurableObject<Env> {
           playerId,
           (c, s) => this.scheduleBot(c, s),
         );
+        await this.saveSession();
+        return;
+      }
+
+      if (msg.type === "set_rules") {
+        if (!playerId || !roomCode) return;
+        await handleSetRules(storage, this.session, messenger, roomCode, playerId, msg.rules);
         await this.saveSession();
         return;
       }

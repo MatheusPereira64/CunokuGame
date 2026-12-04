@@ -234,3 +234,39 @@ describe("sala de espera sem jogador repetido", () => {
     expect(seats.map((p) => p.name)).toEqual(["Hulk", "Bia"]);
   });
 });
+
+describe("regras da sala de espera", () => {
+  it("só o host muda as regras, todos recebem e a partida começa com elas", async () => {
+    const { handleSetRules } = await import("./roomHandlers");
+    const store = memoryStorage({ ...playingRoom(), status: "waiting", gameState: null });
+    const session = createEmptySession();
+    session.playerNames.set("p1", "Ana");
+    session.playerNames.set("p2", "Bia");
+    const sent: { to: string; msg: { type?: string; rules?: unknown } }[] = [];
+    const messenger = createFilteringMessenger(
+      (id) => ({ open: true, send: (data) => sent.push({ to: id, msg: JSON.parse(data) }) }),
+      () => ["p1", "p2"],
+    );
+    const rules = { turnSeconds: 30, finalRounds: 1, powersOff: ["king"], tournamentTarget: 100 };
+
+    await handleSetRules(store, session, messenger, "ABCD", "p2", rules);
+    expect(session.rules).toBeUndefined();
+
+    await handleSetRules(store, session, messenger, "ABCD", "p1", { ...rules, turnSeconds: 7 });
+    expect(session.rules).toBeUndefined();
+
+    await handleSetRules(store, session, messenger, "ABCD", "p1", rules);
+    expect(session.rules).toEqual(rules);
+    const lobbies = sent.filter((s) => s.msg.type === "lobby_state");
+    expect(lobbies.map((s) => s.to).sort()).toEqual(["p1", "p2"]);
+    expect(lobbies[0]!.msg.rules).toEqual(rules);
+
+    await handleStartGame(store, session, messenger, "ABCD", "p1", () => undefined);
+    expect(store.room.gameState?.rules).toEqual(rules);
+    expect(store.room.gameState?.tournament).toMatchObject({ target: 100, match: 1 });
+    // Relógio da vez segue a regra (30 s)
+    const deadline = store.room.gameState?.turnDeadline ?? 0;
+    expect(deadline - Date.now()).toBeLessThanOrEqual(30_000);
+    expect(deadline - Date.now()).toBeGreaterThan(25_000);
+  });
+});

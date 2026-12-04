@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useRef, useCallback, useSyncExternalStore } from "react";
+import { carryToNextMatch } from "@shared/roomRules";
 import { beginDeal, endDeal } from "@/components/animations/dealStore";
 import { afterPileLanding, holdFace, holdPileCard, holdSlot, releaseAll, releaseFace, slotKey } from "@/components/animations/tableHold";
 import { useRoute, useLocation } from "wouter";
@@ -677,7 +678,8 @@ export default function Game() {
     if (isOffline) {
       const myName = gameState.players.find((p) => p.id === playerId)?.name ?? "";
       const difficulty = (sessionStorage.getItem(`offline_difficulty_${playerId}`) as "easy" | "medium" | "hard" | null) ?? "medium";
-      const fresh = createOfflineGame(myName, gameState.players.filter((p) => p.isBot).length, difficulty);
+      // Mesmas regras; o torneio continua somando (ou recomeça, se já teve campeão)
+      const fresh = createOfflineGame(myName, gameState.players.filter((p) => p.isBot).length, difficulty, carryToNextMatch(gameState));
       sessionStorage.setItem(`offline_game_${fresh.playerId}`, JSON.stringify(fresh.gameState));
       sessionStorage.setItem(`offline_player_${fresh.playerId}`, fresh.playerId);
       sessionStorage.setItem(`offline_difficulty_${fresh.playerId}`, difficulty);
@@ -735,6 +737,9 @@ export default function Game() {
     networkMode: getNetworkMode(),
     lanJoinUrl: getLanJoinUrl(),
     onStart: startTable,
+    onChangeRules: (rules) => {
+      if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: "set_rules", rules }));
+    },
   });
   if (pregame) return pregame;
   if (!gameState) return <ConnectingScreen roomCode={roomCode} t={t} />;

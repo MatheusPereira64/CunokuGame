@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { powerEnabled } from "@shared/roomRules";
 import type { GameState } from "@shared/schema";
 import { Button } from "@/components/Button";
 import { cn, fit } from "@/lib/utils";
@@ -44,7 +45,7 @@ function currentTip(
 ): Tip | null {
   if (seen.has(OFF) || gameState.winnerId) return null;
   const card = gameState.drawnCard;
-  if (isMyTurn && gameState.turnPhase === "action" && card && !gameState.drawnFromDiscard && hasSpecialAbility(card)) {
+  if (isMyTurn && gameState.turnPhase === "action" && card && !gameState.drawnFromDiscard && hasSpecialAbility(card) && powerEnabled(gameState, card.rank)) {
     const id = `power.${POWER_GROUP[card.rank] ?? card.rank}`;
     if (!seen.has(id)) {
       return {

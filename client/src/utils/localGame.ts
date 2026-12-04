@@ -69,7 +69,9 @@ function createBotPlayers(count: number, difficulty: "easy" | "medium" | "hard")
 export function createOfflineGame(
   playerName: string,
   botCount: number,
-  botDifficulty: "easy" | "medium" | "hard"
+  botDifficulty: "easy" | "medium" | "hard",
+  /** Regras e torneio (offline, escolhidos ao criar; na revanche, herdados da partida anterior) */
+  extras: Pick<GameState, "rules" | "tournament"> = {},
 ): { gameState: GameState; playerId: string } {
   const playerId = randomUUID();
   
@@ -120,7 +122,9 @@ export function createOfflineGame(
     winnerId: null,
     logs: [`Game started! ${playerName} vs ${botCount} bot(s). Deck size: ${deck.length + 1} cards (${numberOfDecks} deck${numberOfDecks > 1 ? 's' : ''})`],
     finalRoundDeclarerId: null,
-    isFinalRound: false
+    isFinalRound: false,
+    ...(extras.rules ? { rules: extras.rules } : {}),
+    ...(extras.tournament ? { tournament: extras.tournament } : {}),
   };
   
   return { gameState, playerId };

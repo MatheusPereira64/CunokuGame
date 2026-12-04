@@ -1,4 +1,5 @@
 import { GameState, GameAction, Player } from "@shared/schema";
+import { finalRoundsOf, powerEnabled, settleTournament } from "@shared/roomRules";
 import { rememberAbilityReveal } from "@shared/botMemory";
 import { BotPlayer } from "@/utils/botPlayer";
 import { randomFloat, randomInt, shuffleInPlace } from "@shared/secureRandom";
@@ -14,7 +15,6 @@ import {
   resolveAbilityTargets,
   moveToNextPlayer,
   skipNextTurn,
-  FINAL_ROUNDS,
   isSealed,
   recordSwap,
   replaceableIndexes,
@@ -162,6 +162,8 @@ function applyCardAbility(newState: GameState, player: Player, action: AbilityAc
 
 function useDrawnAbility(newState: GameState, player: Player, action: AbilityAction, playerId: string): GameState {
   if (!newState.drawnCard || newState.drawnFromDiscard || newState.forcedReplace) return newState;
+  // Poder desligado nas regras: a carta vale só os pontos
+  if (!powerEnabled(newState, newState.drawnCard.rank)) return newState;
   const rank = newState.drawnCard.rank;
   if (rank === "J") return useJack(newState, player, playerId);
   if (rank === "Joker") return useJoker(newState, player, action, playerId);
@@ -285,9 +287,10 @@ function declareFinish(newState: GameState, player: Player, playerId: string): G
   }
   newState.finalRoundDeclarerId = playerId;
   newState.isFinalRound = true;
-  newState.finalRoundsLeft = FINAL_ROUNDS;
+  newState.finalRoundsLeft = finalRoundsOf(newState);
+  newState.declaredRound = newState.round;
   newState.turnPhase = "draw";
-  newState.logs.push(`${player.name} declarou CUNOKU! Faltam ${FINAL_ROUNDS} rodadas.`);
+  newState.logs.push(`${player.name} declarou CUNOKU! Faltam ${finalRoundsOf(newState)} rodadas.`);
   return newState;
 }
 
@@ -337,6 +340,7 @@ function calculateFinalScores(state: GameState): void {
 
   const sortedPlayers = [...state.players].sort((a, b) => a.score - b.score);
   state.winnerId = sortedPlayers[0].id;
+  settleTournament(state);
   state.logs.push(`Game finished! Winner: ${sortedPlayers[0].name} with ${sortedPlayers[0].score} points`);
 }
 

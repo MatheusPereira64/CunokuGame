@@ -1,4 +1,5 @@
 import type { GameState, Player } from "@shared/schema";
+import { turnTimeMsOf } from "@shared/roomRules";
 import { GameLogic } from "./game";
 import { replaceableIndexes } from "@shared/cardPowers";
 
@@ -60,7 +61,7 @@ export function syncTurnClock(state: GameState, now = Date.now()): GameState {
   }
   const key = turnKey(synced);
   if (synced.turnKey === key && synced.turnDeadline != null) return synced;
-  return { ...synced, turnKey: key, turnDeadline: now + TURN_TIME_MS };
+  return { ...synced, turnKey: key, turnDeadline: now + turnTimeMsOf(synced) };
 }
 
 /** Compra do monte (se ainda não comprou) e descarta a carta comprada pelo jogador. */

@@ -1,4 +1,5 @@
 import { applyBotReactions } from "@shared/cardPowers";
+import { carryToNextMatch, DEFAULT_RULES, newTournament, roomRulesSchema, type RoomRules } from "@shared/roomRules";
 import type { GameState, Player, Room } from "@shared/schema";
 import { filterGameStateForPlayer, SPECTATOR_ID } from "@shared/gameFilter";
 import { GameLogic } from "./game";
@@ -35,6 +36,8 @@ export type RoomSessionData = {
   rankPlayerIds: Map<string, string>;
   /** Última vez avisada por push ("rodada:assento:jogador"), para não repetir o aviso */
   lastTurnPush?: string;
+  /** Regras escolhidas pelo host na sala de espera */
+  rules?: RoomRules;
   lastEmoteAt: Map<string, number>;
 };
 
@@ -124,17 +127,39 @@ export async function handleJoinMessage(
   if (name || !session.playerNames.has(playerId)) session.playerNames.set(playerId, name);
   session.playerLooks.set(playerId, { iconId: cleanLookId(msg.iconId), accent: cleanLookId(msg.accent) });
 
-  const lobbyPlayers = buildLobbyPlayers(session, messenger.getConnectedPlayerIds());
+  broadcastLobby(session, messenger, room.hostId, maxPlayers);
+  messenger.broadcast({ type: "player_joined", playerId, name }, playerId);
+}
+
+/** Estado da sala de espera para todos: jogadores, host, vagas e as regras escolhidas. */
+function broadcastLobby(session: RoomSessionData, messenger: RoomMessenger, hostId: string, maxPlayers: number) {
   messenger.broadcast(
     {
       type: "lobby_state",
-      players: lobbyPlayers,
-      hostId: room.hostId,
+      players: buildLobbyPlayers(session, messenger.getConnectedPlayerIds()),
+      hostId,
       maxPlayers,
+      rules: session.rules ?? DEFAULT_RULES,
     },
     null,
   );
-  messenger.broadcast({ type: "player_joined", playerId, name }, playerId);
+}
+
+/** Host muda as regras antes de começar; todos na sala veem na hora. */
+export async function handleSetRules(
+  storage: IStorage,
+  session: RoomSessionData,
+  messenger: RoomMessenger,
+  roomCode: string,
+  playerId: string,
+  rules: unknown,
+): Promise<void> {
+  const room = await storage.getRoom(roomCode);
+  if (!room || room.hostId !== playerId || room.gameState) return;
+  const parsed = roomRulesSchema.safeParse(rules);
+  if (!parsed.success) return;
+  session.rules = parsed.data;
+  broadcastLobby(session, messenger, room.hostId, room.maxPlayers ?? 4);
 }
 
 /**
@@ -255,7 +280,7 @@ export async function handleRematch(
     return;
   }
 
-  const next = syncTurnClock(GameLogic.createInitialState(players));
+  const next = syncTurnClock(GameLogic.createInitialState(players, carryToNextMatch(state)));
   await storage.updateGameState(roomCode, next);
   await storage.updateRoomStatus(roomCode, "playing");
   messenger.broadcast({ type: "game_state", state: next });
@@ -342,7 +367,10 @@ export async function handleStartGame(
     return;
   }
 
-  const newState = syncTurnClock(GameLogic.createInitialState(players));
+  const rules = session.rules;
+  const newState = syncTurnClock(
+    GameLogic.createInitialState(players, rules ? { rules, tournament: newTournament(rules.tournamentTarget) } : {}),
+  );
   await storage.updateGameState(roomCode, newState);
   await storage.updateRoomStatus(roomCode, "playing");
   messenger.broadcast({ type: "game_state", state: newState });

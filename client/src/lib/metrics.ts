@@ -1,6 +1,6 @@
 import type { GameState } from "@shared/schema";
 import type { MatchMetric } from "@shared/metrics";
-import { FINAL_ROUNDS } from "@shared/cardPowers";
+import { finalRoundsOf } from "@shared/roomRules";
 import { apiUrl } from "./gameServer";
 
 const SENT_PREFIX = "cunoku_metric_sent_";
@@ -23,7 +23,9 @@ export function matchMetricFromState(
   if (state.dailyDay) mode = "daily";
   else if (isOffline) mode = "bots";
   // Partida que terminou pelo baralho não teve declaração
-  const declaredRound = state.finalRoundDeclarerId ? Math.max(1, state.round - Math.max(0, FINAL_ROUNDS - (state.finalRoundsLeft ?? 0))) : null;
+  // Rodada gravada na hora da declaração; partidas antigas caem na estimativa pelo fim
+  const estimated = Math.max(1, state.round - Math.max(0, finalRoundsOf(state) - (state.finalRoundsLeft ?? 0)));
+  const declaredRound = state.finalRoundDeclarerId ? (state.declaredRound ?? estimated) : null;
   return {
     mode,
     difficulty: mode === "bots" ? difficulty : undefined,

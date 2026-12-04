@@ -1,4 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import type { RoomRules } from "@shared/roomRules";
+import { RoomRulesPanel } from "./RoomRulesPanel";
 import { motion } from "framer-motion";
 import { Player } from "@shared/schema";
 import { Avatar } from "@/components/Avatar";
@@ -39,6 +41,9 @@ interface WaitingRoomProps {
   quickMatch?: boolean;
   /** Segundos até a partida rápida começar. null fora desse countdown. */
   startCountdown?: number | null;
+  /** Regras da sala; com onChangeRules (host), editáveis */
+  rules?: RoomRules;
+  onChangeRules?: (rules: RoomRules) => void;
 }
 
 function SeatTag({ children, tone }: { children: React.ReactNode; tone: "you" | "host" }) {
@@ -270,6 +275,8 @@ export function WaitingRoom({
   lanJoinUrl,
   quickMatch = false,
   startCountdown = null,
+  rules,
+  onChangeRules,
 }: WaitingRoomProps) {
   const { t } = useI18n();
   const canStart = players.length >= 2;
@@ -366,6 +373,12 @@ export function WaitingRoom({
               <EmptySeat key={i} compact={isLandscape} label={t("waiting.emptySeat")} />
             ))}
           </div>
+
+          {rules && !quickMatch && (
+            <div className={fit(isLandscape, "mt-2", "mt-4")}>
+              <RoomRulesPanel rules={rules} onChange={onChangeRules} compact={isLandscape} />
+            </div>
+          )}
 
           <div className={fit(isLandscape, "mt-2", "mt-5")}>
             <StartArea
