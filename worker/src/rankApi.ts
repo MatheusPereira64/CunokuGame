@@ -13,6 +13,7 @@ import {
 } from "../../shared/rankService";
 import { createDb, ensureSchema } from "./db";
 import { handleFriendsApi } from "../../shared/friendsApi";
+import { handleClubsApi } from "../../shared/clubsApi";
 import { handlePushApi } from "../../shared/pushApi";
 import { notifyAccount, pushConfigFromEnv } from "../../shared/push/pushStore";
 import { inviteNotice } from "../../shared/push/notices";
@@ -81,6 +82,8 @@ async function dispatchRankRoute(request: Request, env: Env, db: RankDb, path: s
   const common = { db, method, path, token: ctx.token, readBody: () => request.json() };
   const push = await handlePushApi({ ...common, config: pushConfig });
   if (push) return json(push.body, push.status);
+  const clubs = await handleClubsApi({ ...common, getWeekResults: (week) => createCompetitionStore(env).getResultsForWeek(week) });
+  if (clubs) return json(clubs.body, clubs.status);
   // O push do convite termina antes da resposta: sem waitUntil aqui, o Worker cortaria o envio
   let invitePush: Promise<unknown> | undefined;
   const friends = await handleFriendsApi({

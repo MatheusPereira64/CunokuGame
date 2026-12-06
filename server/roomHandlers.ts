@@ -6,7 +6,8 @@ import { GameLogic } from "./game";
 import { BotPlayer, createBots, type BotDifficulty } from "./bot";
 import { autoPlayDisconnectedTurn, autoPlayTimedOutTurn, syncTurnClock } from "./disconnectTurn";
 import type { IStorage } from "./storage";
-import { EMOTE_COOLDOWN_MS, isEmoteId } from "@shared/emotes";
+import { EMOTE_COOLDOWN_MS, isTableSignal } from "@shared/emotes";
+import { BOT_CHAT_COOLDOWN_MS, pickBotLine } from "@shared/botChat";
 import { recordFinishedMatch, type RecordedReward } from "./competition";
 import type { CompetitionStore } from "./competitionStore";
 import { QUICK_MATCH_MODE } from "@shared/matchQueue";
@@ -470,6 +471,7 @@ export async function handlePlayerAction(
   }
 
   const settled = await broadcastBotReactions(storage, messenger, roomCode, room, result.newState, session);
+  botTalk(session, messenger, state, settled);
   const next = settled.players[settled.currentPlayerIndex];
   if (!settled.winnerId && (next?.isBot || settled.reconnectDeadline || settled.turnDeadline)) {
     scheduleBot(roomCode, settled);
@@ -498,6 +500,7 @@ export async function executeBotTurn(
   if (updatedState.winnerId) return;
   const currentPlayer = updatedState.players[updatedState.currentPlayerIndex];
   if (!currentPlayer?.isBot) return;
+  const before = updatedState;
 
   // Salas do desafio diário nascem fora do lobby: o bot é reconstruído a partir do estado
   const bot =
@@ -542,6 +545,7 @@ export async function executeBotTurn(
   }
 
   updatedState = await broadcastBotReactions(storage, messenger, roomCode, room, updatedState, session);
+  botTalk(session, messenger, before, updatedState);
   const synced = syncTurnClock(updatedState);
   if (synced !== updatedState) {
     updatedState = synced;
@@ -593,6 +597,22 @@ function sendRewards(messenger: RoomMessenger, rewards: RecordedReward[]): void 
   }
 }
 
+/** De vez em quando um bot comenta o que acabou de acontecer (frase pronta ou emote). */
+export function botTalk(
+  session: RoomSessionData | undefined,
+  messenger: RoomMessenger,
+  prev: GameState,
+  next: GameState,
+  now = Date.now(),
+  rand: () => number = Math.random,
+): void {
+  if (!session) return;
+  const line = pickBotLine(prev, next, rand, (id) => now - (session.lastEmoteAt.get(id) ?? 0) >= BOT_CHAT_COOLDOWN_MS);
+  if (!line) return;
+  session.lastEmoteAt.set(line.botId, now);
+  messenger.broadcast({ type: "emote", playerId: line.botId, emoteId: line.signal });
+}
+
 export function handleEmote(
   session: RoomSessionData,
   messenger: RoomMessenger,
@@ -600,7 +620,7 @@ export function handleEmote(
   emoteId: unknown,
   now = Date.now(),
 ): void {
-  if (!isEmoteId(emoteId)) return;
+  if (!isTableSignal(emoteId)) return;
   const last = session.lastEmoteAt.get(playerId) ?? 0;
   // Pequena folga em relação ao cooldown do cliente por causa da latência
   if (now - last < EMOTE_COOLDOWN_MS - 250) return;

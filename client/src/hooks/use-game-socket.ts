@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { WS_REPLACED_CODE } from "@shared/roomCode";
 import { type GameState, type WsMessage, type GameAction, type Card, type MatchReward } from "@shared/schema";
-import type { EmoteId } from "@shared/emotes";
+import type { TableSignal } from "@shared/emotes";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/contexts/i18n-context";
 import { wsUrl } from "@/lib/gameServer";
@@ -256,7 +256,7 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
     }
   }, [toast]);
 
-  const sendEmote = useCallback((emoteId: EmoteId) => {
+  const sendEmote = useCallback((emoteId: TableSignal) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify({ type: "emote", emoteId }));
     }

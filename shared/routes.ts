@@ -137,6 +137,17 @@ export const api = {
     /** App aberto (e sala de espera): devolve convites recebidos */
     presence: { method: 'POST' as const, path: '/api/rank/presence' },
   },
+  clubs: {
+    /** Seu clube, membros e pontos da semana */
+    mine: { method: 'GET' as const, path: '/api/rank/club' },
+    create: { method: 'POST' as const, path: '/api/rank/club/create' },
+    join: { method: 'POST' as const, path: '/api/rank/club/join' },
+    leave: { method: 'POST' as const, path: '/api/rank/club/leave' },
+    /** Só o dono: tira um membro */
+    kick: { method: 'POST' as const, path: '/api/rank/club/kick' },
+    /** Ranking de clubes da semana */
+    week: { method: 'GET' as const, path: '/api/rank/club/week' },
+  },
   profile: {
     view: {
       method: 'GET' as const,

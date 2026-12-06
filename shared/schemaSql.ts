@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { METRICS_TABLE_SQL } from "./metrics";
 import { FRIENDS_TABLES_SQL } from "./friendsService";
+import { CLUBS_TABLES_SQL } from "./clubsService";
 import { PUSH_TABLES_SQL } from "./push/pushStore";
 
 /** Tabela das salas; o servidor Node e o Worker criam igual. */
@@ -67,6 +68,8 @@ export const RANK_SCHEMA_STATEMENTS: readonly SQL[] = [
   ...FRIENDS_TABLES_SQL,
   // Aparelhos que recebem avisos com o app fechado
   ...PUSH_TABLES_SQL,
+  // Clubes: grupos que somam os pontos da liga
+  ...CLUBS_TABLES_SQL,
 ];
 
 /** Roda as instruções em sequência (cada uma depende da anterior). */

@@ -27,6 +27,7 @@ import {
 } from "./roomHandlers";
 import { ensureRankSchema } from "./rankEnsure";
 import { handleFriendsApi } from "@shared/friendsApi";
+import { handleClubsApi } from "@shared/clubsApi";
 import { handlePushApi } from "@shared/pushApi";
 import { WS_REPLACED_CODE } from "@shared/roomCode";
 import { notifyAccount, pushConfigFromEnv } from "@shared/push/pushStore";
@@ -200,7 +201,7 @@ export function registerRoutes(
   });
 
   // Amigos entre contas e presença online (mesma lógica do Worker, em shared/friendsApi)
-  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|presence|push\/[a-z]+)$/, async (req, res) => {
+  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|club(\/[a-z]+)?|presence|push\/[a-z]+)$/, async (req, res) => {
     try {
       const db = await ensureRankSchema();
       if (!db) return res.status(503).json({ message: "Database unavailable" });
@@ -213,6 +214,7 @@ export function registerRoutes(
       };
       const out =
         (await handlePushApi({ ...common, config: pushConfig })) ??
+        (await handleClubsApi({ ...common, getWeekResults: (week) => competitionStore.getResultsForWeek(week) })) ??
         (await handleFriendsApi({
           ...common,
           getWeekResults: (week) => competitionStore.getResultsForWeek(week),

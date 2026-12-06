@@ -5,13 +5,13 @@ import { Button } from "@/components/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useI18n } from "@/contexts/i18n-context";
 import { cn } from "@/lib/utils";
-import { EMOTE_COOLDOWN_MS, EMOTE_MOTION, EMOTES, getEmoteEmoji, type EmoteId } from "@shared/emotes";
+import { EMOTE_COOLDOWN_MS, EMOTE_MOTION, EMOTES, getEmoteEmoji, phraseOf, phraseSignal, QUICK_PHRASES, type TableSignal } from "@shared/emotes";
 import { featForReward, isRewardUnlocked } from "@shared/matchFeats";
 import { useFeats } from "@/lib/feats";
 
 interface EmotePickerProps {
   compact?: boolean;
-  onSelect: (emoteId: EmoteId) => void;
+  onSelect: (emoteId: TableSignal) => void;
 }
 
 export function EmotePicker({ compact = false, onSelect }: EmotePickerProps) {
@@ -23,7 +23,7 @@ export function EmotePicker({ compact = false, onSelect }: EmotePickerProps) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
-  const handleSelect = (emoteId: EmoteId) => {
+  const handleSelect = (emoteId: TableSignal) => {
     onSelect(emoteId);
     setOpen(false);
     setCoolingDown(true);
@@ -46,8 +46,13 @@ export function EmotePicker({ compact = false, onSelect }: EmotePickerProps) {
           <Smile className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="z-[100] w-auto bg-white p-1.5">
-        <div className="grid grid-cols-4 gap-1">
+      {/* Celular deitado tem pouca altura: emotes e frases ficam lado a lado e a caixa rola se precisar */}
+      <PopoverContent
+        align="start"
+        collisionPadding={8}
+        className="z-[100] flex max-h-[var(--radix-popover-content-available-height)] w-auto max-w-[calc(100vw-1rem)] flex-col gap-1.5 overflow-y-auto bg-white p-1.5 [@media(max-height:500px)]:flex-row"
+      >
+        <div className="grid shrink-0 grid-cols-4 content-start gap-1">
           {EMOTES.map((emote) => {
             const unlocked = isRewardUnlocked("emote", emote.id, feats);
             const feat = featForReward("emote", emote.id);
@@ -71,6 +76,23 @@ export function EmotePicker({ compact = false, onSelect }: EmotePickerProps) {
             );
           })}
         </div>
+        {/* Chat rápido: frases prontas, cada um lê no próprio idioma */}
+        <div
+          className="grid grid-cols-2 content-start gap-1 border-t border-gray-100 pt-1.5 [@media(max-height:500px)]:w-56 [@media(max-height:500px)]:border-l [@media(max-height:500px)]:border-t-0 [@media(max-height:500px)]:pl-1.5 [@media(max-height:500px)]:pt-0"
+          role="group"
+          aria-label={t("chat.title")}
+        >
+          {QUICK_PHRASES.map((phrase) => (
+            <button
+              key={phrase}
+              type="button"
+              onClick={() => handleSelect(phraseSignal(phrase))}
+              className="min-h-9 rounded-lg bg-gray-50 px-2 py-1 text-left text-xs font-medium text-gray-800 hover:bg-indigo-50"
+            >
+              {t(`chat.${phrase}`)}
+            </button>
+          ))}
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -78,9 +100,26 @@ export function EmotePicker({ compact = false, onSelect }: EmotePickerProps) {
 
 /** Balão do emote; o pai precisa ser `relative`. */
 export function EmoteBubble({ emoteId, className }: { emoteId?: string; className?: string }) {
-  const emoji = emoteId ? getEmoteEmoji(emoteId) : undefined;
+  const { t } = useI18n();
+  const phrase = emoteId ? phraseOf(emoteId) : undefined;
+  const emoji = emoteId && !phrase ? getEmoteEmoji(emoteId) : undefined;
   return (
     <AnimatePresence>
+      {phrase && (
+        <motion.div
+          key={emoteId}
+          role="status"
+          initial={{ opacity: 0, scale: 0.5, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.7, y: -8 }}
+          className={cn(
+            "pointer-events-none absolute z-50 w-max max-w-[9rem] rounded-2xl bg-white px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-900 shadow-lg",
+            className,
+          )}
+        >
+          {t(`chat.${phrase}`)}
+        </motion.div>
+      )}
       {emoji && (
         <motion.div
           key={emoteId}

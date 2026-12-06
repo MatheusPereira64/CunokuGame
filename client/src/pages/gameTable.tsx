@@ -4,7 +4,7 @@ import { teamOf } from "@shared/teams";
 import { rematchLabelKey } from "@/components/game/TournamentStandings";
 import { rulesOf, type RoomRules } from "@shared/roomRules";
 import { GameState, Card, Player, GameAction, MatchReward } from "@shared/schema";
-import type { EmoteId } from "@shared/emotes";
+import type { TableSignal } from "@shared/emotes";
 import { PlayingCard } from "@/components/PlayingCard";
 import { Button } from "@/components/Button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -108,7 +108,7 @@ function GameTopBar({
   /** Na escolha de alvo os botões Cancelar e Trocar ocupam o canto do código. */
   hideCode: boolean;
   canEmote: boolean;
-  onEmote: (emoteId: EmoteId) => void;
+  onEmote: (emoteId: TableSignal) => void;
   onExit: () => void;
   onCopyCode: () => void;
   t: Translate;
@@ -636,7 +636,7 @@ export function ActiveTable(props: {
   gameOverOpen: boolean;
   onGameOverOpenChange: (open: boolean) => void;
   activeEmotes: Record<string, string>;
-  onEmote: (emoteId: EmoteId) => void;
+  onEmote: (emoteId: TableSignal) => void;
   matchReward: MatchReward | null;
   swapHighlights: Record<string, SwapHighlight>;
   /** Só assistindo: sem emotes nem ações */

@@ -6,7 +6,7 @@ import { getDailyStatus, getLeagueStandings, recordFinishedMatch, startDailyChal
 import { MemoryCompetitionStore } from "./competitionStore";
 import { GameLogic } from "./game";
 import { syncReconnectWindow } from "./disconnectTurn";
-import { createEmptySession, executeBotTurn, handleEmote, handleJoinMessage, type RoomMessenger } from "./roomHandlers";
+import { botTalk, createEmptySession, executeBotTurn, handleEmote, handleJoinMessage, type RoomMessenger } from "./roomHandlers";
 import type { IStorage } from "./storage";
 
 const KEY_A = "conta-ana";
@@ -300,5 +300,31 @@ describe("emotes", () => {
     handleEmote(session, messenger, "p2", "clap", 10_500);
     handleEmote(session, messenger, "p1", "clap", 12_000);
     expect(sent).toHaveLength(3);
+  });
+
+  it("frases prontas passam pelo mesmo canal; texto livre não", () => {
+    const session = createEmptySession();
+    const { sent, messenger } = capturingMessenger();
+    handleEmote(session, messenger, "p1", "say_gg", 10_000);
+    handleEmote(session, messenger, "p2", "say_qualquer coisa", 10_000);
+    expect(sent.map((m) => m.msg)).toEqual([{ type: "emote", playerId: "p1", emoteId: "say_gg" }]);
+  });
+
+  it("bot comenta o fim da partida e respeita o próprio intervalo", () => {
+    const session = createEmptySession();
+    const { sent, messenger } = capturingMessenger();
+    const base = {
+      deck: [], discardPile: [], currentPlayerIndex: 0, turnPhase: "draw" as const, drawnCard: null,
+      drawnFromDiscard: false, round: 5, winnerId: null, logs: [],
+      players: [
+        { id: "ana", name: "Ana", isBot: false, isConnected: true, hand: [], score: 9, knownCards: {} },
+        { id: "bot1", name: "Bot", isBot: true, isConnected: true, hand: [], score: 2, knownCards: {} },
+      ],
+    };
+    const over = { ...base, turnPhase: "finished" as const, winnerId: "bot1" };
+    botTalk(session, messenger, base, over, 50_000, () => 0);
+    botTalk(session, messenger, base, over, 52_000, () => 0);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.msg).toMatchObject({ type: "emote", playerId: "bot1" });
   });
 });

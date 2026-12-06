@@ -9,10 +9,11 @@ import { useGameSocket } from "@/hooks/use-game-socket";
 import { useOfflineGame } from "@/hooks/use-offline-game";
 import { useTurnWarning } from "@/hooks/use-turn-warning";
 import { GameState, Card, type GameAction } from "@shared/schema";
+import { BOT_CHAT_COOLDOWN_MS, pickBotLine } from "@shared/botChat";
 import { EMPTY_TALLY, evaluateFeats, tallyAction, type FeatId, type MatchTally } from "@shared/matchFeats";
 import { coachTip, type CoachTip } from "@shared/coach";
 import { addFeats, loadFeats } from "@/lib/feats";
-import { WIND_EFFECT_ID, type EmoteId } from "@shared/emotes";
+import { WIND_EFFECT_ID, type TableSignal } from "@shared/emotes";
 import { JOKER_REVEAL_MS, KING_REVEAL_MS, revealCards, type CardReveal } from "@shared/cardPowers";
 import { START_COUNTDOWN_MS } from "@shared/matchQueue";
 import { useGameAnimations } from "@/components/animations";
@@ -143,7 +144,7 @@ export default function Game() {
     return () => timers.forEach((timer) => clearTimeout(timer));
   }, []);
 
-  const handleSendEmote = (emoteId: EmoteId) => {
+  const handleSendEmote = (emoteId: TableSignal) => {
     // Online o emote volta pelo servidor; contra bots só existe nesta tela
     if (isOffline) showEmote(playerId, emoteId);
     else sendOnlineEmote(emoteId);
@@ -512,6 +513,25 @@ export default function Game() {
     if (previous === null || !wind || count === previous) return;
     showEmote(wind.targetId, WIND_EFFECT_ID);
   }, [gameState, showEmote]);
+
+  // Contra bots: de vez em quando um deles comenta a jogada (online quem faz isso é o servidor).
+  // No tutorial o professor já fala bastante.
+  const botChatPrev = useRef<GameState | null>(null);
+  const botChatLast = useRef<Map<string, number>>(new Map());
+  const botChatTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => {
+    const prev = botChatPrev.current;
+    botChatPrev.current = gameState ?? null;
+    if (!isOffline || inTutorial || !prev || !gameState || prev === gameState) return;
+    const now = Date.now();
+    const line = pickBotLine(prev, gameState, Math.random, (id) => now - (botChatLast.current.get(id) ?? 0) >= BOT_CHAT_COOLDOWN_MS);
+    if (!line) return;
+    botChatLast.current.set(line.botId, now);
+    // Um respiro depois da jogada, como alguém pensando no que dizer
+    clearTimeout(botChatTimer.current);
+    botChatTimer.current = setTimeout(() => showEmote(line.botId, line.signal), 700);
+  }, [gameState, isOffline, inTutorial, showEmote]);
+  useEffect(() => () => clearTimeout(botChatTimer.current), []);
 
   // Detecta declaração de Cunoku; null até o primeiro estado, para não repetir o anúncio ao reconectar
   const prevFinalRound = useRef<boolean | null>(null);

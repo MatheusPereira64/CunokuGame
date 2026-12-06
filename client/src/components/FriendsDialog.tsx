@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Avatar } from "@/components/Avatar";
 import { RankBadge } from "@/components/RankBadge";
 import { PushToggle } from "@/components/PushToggle";
+import { ClubTab } from "@/components/ClubTab";
 import { useI18n } from "@/contexts/i18n-context";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -216,7 +217,7 @@ function WeekTab() {
 export function FriendsDialog({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"friends" | "week">("friends");
+  const [tab, setTab] = useState<"friends" | "week" | "club">("friends");
   const [list, setList] = useState<FriendsList | null>(null);
   const [myNickname, setMyNickname] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -270,7 +271,7 @@ export function FriendsDialog({ compact = false }: { compact?: boolean }) {
         ) : (
           <>
             <div className="flex gap-2" role="tablist">
-              {(["friends", "week"] as const).map((id) => (
+              {(["friends", "week", "club"] as const).map((id) => (
                 <Button
                   key={id}
                   role="tab"
@@ -289,6 +290,7 @@ export function FriendsDialog({ compact = false }: { compact?: boolean }) {
               {!failed && !list && tab === "friends" && <p className="py-6 text-center text-sm text-gray-500">{t("competition.loading")}</p>}
               {list && tab === "friends" && <FriendsTab list={list} myNickname={myNickname} reload={reload} />}
               {tab === "week" && <WeekTab />}
+              {tab === "club" && <ClubTab />}
             </div>
           </>
         )}

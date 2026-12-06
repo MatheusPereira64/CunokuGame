@@ -6,7 +6,9 @@ import type { GameState } from "@shared/schema";
 import { rematchLabelKey, TournamentStandings } from "./TournamentStandings";
 import { Button } from "@/components/Button";
 import { cn } from "@/lib/utils";
-import { Award, Trophy } from "lucide-react";
+import { Award, Share2, Trophy } from "lucide-react";
+import { useState } from "react";
+import { drawResultCard, resultCardModel, shareResultImage } from "@/lib/resultImage";
 import { FEAT_REWARDS, type FeatId } from "@shared/matchFeats";
 import { getEmoteEmoji } from "@shared/emotes";
 import { ScoreReveal } from "./ScoreReveal";
@@ -65,27 +67,46 @@ export function GameOverModal({
   const isCompact = useIsCompactGame();
   const { toast } = useToast();
 
-  const shareDailyResult = async () => {
-    if (!reward?.daily || !dailyDay) return;
-    const myScore = players.find((p) => p.id === localPlayerId)?.score ?? 0;
-    const text = t("daily.shareText", {
-      day: dailyDay,
-      score: String(myScore),
-      rank: String(reward.daily.rank),
-      total: String(reward.daily.total),
-      streak: String(reward.daily.streak),
-    });
-    const url = DEFAULT_CLOUD_SERVER;
+  const [sharing, setSharing] = useState(false);
+
+  /** Texto que acompanha a imagem: o do desafio diário traz posição e sequência. */
+  const shareText = () => {
+    const myScore = String(players.find((p) => p.id === localPlayerId)?.score ?? 0);
+    const text =
+      reward?.daily && dailyDay
+        ? t("daily.shareText", {
+            day: dailyDay,
+            score: myScore,
+            rank: String(reward.daily.rank),
+            total: String(reward.daily.total),
+            streak: String(reward.daily.streak),
+          })
+        : t("share.text", { score: myScore });
+    return `${text}\n${DEFAULT_CLOUD_SERVER}`;
+  };
+
+  /** Cartão com o placar, pronto para mandar no grupo ou postar. Sem imagem, vai o texto. */
+  const shareResult = async () => {
+    setSharing(true);
     try {
-      if (navigator.share) {
-        await navigator.share({ title: "Cunoku", text, url });
-        return;
-      }
+      const card = resultCardModel({
+        players,
+        winnerId,
+        localPlayerId,
+        isOffline,
+        dailyDay,
+        state,
+        t,
+        host: new URL(DEFAULT_CLOUD_SERVER).host,
+      });
+      const outcome = await shareResultImage(await drawResultCard(card), shareText());
+      if (outcome === "downloaded") toast({ title: t("share.saved") });
     } catch {
-      return; // o jogador fechou a janela de compartilhar
+      const ok = await copyToClipboard(shareText());
+      toast({ title: ok ? t("daily.copied") : t("error.generic") });
+    } finally {
+      setSharing(false);
     }
-    const ok = await copyToClipboard(`${text}\n${url}`);
-    toast({ title: ok ? t("daily.copied") : t("error.generic") });
   };
   const { t } = useI18n();
   const winnerName = players.find((p) => p.id === winnerId)?.name || "";
@@ -170,11 +191,10 @@ export function GameOverModal({
               {t(state ? rematchLabelKey(state) : "game.playAgain")}
             </Button>
           )}
-          {reward?.daily && dailyDay && (
-            <Button variant="secondary" onClick={() => void shareDailyResult()} className="w-full">
-              {t("daily.share")}
-            </Button>
-          )}
+          <Button variant="secondary" onClick={() => void shareResult()} disabled={sharing} className="w-full gap-2">
+            <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t("daily.share")}
+          </Button>
           <Button variant={onRematch ? "outline" : "primary"} onClick={onBackHome} className="w-full">
             {t("game.backToHome")}
           </Button>
