@@ -25,6 +25,8 @@ function toneOf(event: ActionEvent, viewerId: string): NoticeTone {
 export function useActionFeed(gameState: GameState | null | undefined, viewerId: string, t: Translate) {
   const [seatNotices, setSeatNotices] = useState<Record<string, SeatNotice>>({});
   const [personalAlert, setPersonalAlert] = useState<PersonalAlert | null>(null);
+  /** Última jogada dos outros, com o nome de quem jogou (lida pelo leitor de tela) */
+  const [announcement, setAnnouncement] = useState("");
   const seenLogs = useRef<number | null>(null);
   const nextId = useRef(1);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -87,6 +89,7 @@ export function useActionFeed(gameState: GameState | null | undefined, viewerId:
         tone: toneOf(event, viewerId),
       };
       showSeatNotice(event.actorId, notice);
+      if (actor) setAnnouncement(`${actor.name}: ${notice.text}`);
       if (actor && targetsViewer(event, viewerId)) {
         showPersonalAlert({
           id: notice.id,
@@ -107,5 +110,5 @@ export function useActionFeed(gameState: GameState | null | undefined, viewerId:
     };
   }, []);
 
-  return { seatNotices, personalAlert };
+  return { seatNotices, personalAlert, announcement };
 }

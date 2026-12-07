@@ -12,7 +12,7 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
   await page.getByRole("button", { name: "Iniciar Partida" }).click();
   await expect(page).toHaveURL(/\/game\/offline/);
 
-  const deck = page.getByRole("button", { name: /BARALHO/ });
+  const deck = page.getByRole("button", { name: /baralho/i });
   const discard = page.getByRole("button", { name: "Descartar", exact: true });
   const gameOver = gameOverDialog(page);
   let turns = 0;
@@ -24,7 +24,7 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
     if (await discard.isVisible()) {
       await discard.click();
       turns++;
-    } else if (await deck.isEnabled().catch(() => false)) {
+    } else if (await deck.isEnabled({ timeout: 1000 }).catch(() => false)) {
       await deck.click({ timeout: 2000 }).catch(() => undefined);
     }
     await page.waitForTimeout(400);

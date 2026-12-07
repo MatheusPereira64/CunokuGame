@@ -14,7 +14,7 @@ test("tutorial jogável guia as primeiras jogadas até o Cunoku", async ({ page 
   await page.getByRole("button", { name: "Iniciar Partida" }).click();
 
   const coach = page.getByRole("status").filter({ hasText: /Tutorial ·/ });
-  const deck = page.getByRole("button", { name: /BARALHO/ });
+  const deck = page.getByRole("button", { name: /baralho/i });
   const myCard = (i: number) => page.locator(`.player-hand-zone [data-card-target$=":${i}"]`);
 
   // 1. Comprar: vem o 7

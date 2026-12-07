@@ -56,8 +56,9 @@ export function CenterPile({
             type="button"
             disabled={!canDraw}
             onClick={onDrawDeck}
+            aria-label={canDraw ? t("a11y.drawDeck") : t("game.deck")}
             className={cn(
-              "relative block border-0 bg-transparent p-0 text-left disabled:opacity-100",
+              "relative block rounded-xl border-0 bg-transparent p-0 text-left disabled:opacity-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300",
               fit(canDraw, "cursor-pointer", "cursor-default")
             )}
           >
@@ -163,8 +164,8 @@ export function CenterPile({
       {/* Pilha de descarte */}
       <div className="relative" ref={discardRef} data-discard-pile>
         {pileTop >= 0 ? (
-          <div className="relative">
-            <div className={cn(labelClass, "text-white/50")}>{isCompact ? t("game.discardPileShort") : t("game.discardPile")}</div>
+          <div className="relative" role="group" aria-label={t("game.discardPile")}>
+            <div className={cn(labelClass, "text-white/50")} aria-hidden="true">{isCompact ? t("game.discardPileShort") : t("game.discardPile")}</div>
             {/* Na distribuição o descarte fica de costas e vira quando a última carta chega */}
             <PlayingCard
               card={gameState.discardPile[pileTop]}

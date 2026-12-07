@@ -31,12 +31,12 @@ test("depois da primeira visita, o site abre e joga contra bots sem internet", a
   await expect(page).toHaveURL(/\/game\/offline/);
 
   // Uma jogada inteira sem rede: compra e descarta
-  const deck = page.getByRole("button", { name: /BARALHO/ });
+  const deck = page.getByRole("button", { name: /baralho/i });
   await expect(deck).toBeVisible({ timeout: 15_000 });
   const discard = page.getByRole("button", { name: "Descartar", exact: true });
   for (let i = 0; i < 40 && !(await discard.isVisible()); i++) {
     await dismissOverlays(page);
-    if (await deck.isEnabled().catch(() => false)) await deck.click({ timeout: 1500 }).catch(() => undefined);
+    if (await deck.isEnabled({ timeout: 1000 }).catch(() => false)) await deck.click({ timeout: 1500 }).catch(() => undefined);
     await page.waitForTimeout(300);
   }
   await discard.click();
@@ -44,5 +44,5 @@ test("depois da primeira visita, o site abre e joga contra bots sem internet", a
 
   // Recarregar a partida sem rede também funciona
   await page.reload();
-  await expect(page.getByRole("button", { name: /BARALHO/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /baralho/i })).toBeVisible({ timeout: 15_000 });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { Swords, Undo2 } from "lucide-react";
+import { Bot, Swords, Undo2 } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/contexts/i18n-context";
@@ -16,6 +16,7 @@ import {
   setServerBase,
 } from "@/lib/gameServer";
 import { clearActiveSession, loadActiveSession, rememberOnlineRoom, type ActiveSession } from "@/lib/activeSession";
+import { clearOfflineResume, loadOfflineResume, restoreOfflineResume, type OfflineResume } from "@/lib/offlineResume";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -41,6 +42,7 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass, onNeedName }: 
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [session, setSession] = useState<ActiveSession | null>(null);
+  const [offlineGame, setOfflineGame] = useState<OfflineResume | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [queueView, setQueueView] = useState<QueueResponse | null>(null);
@@ -51,6 +53,7 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass, onNeedName }: 
 
   useEffect(() => {
     setSession(loadActiveSession());
+    setOfflineGame(loadOfflineResume());
   }, []);
 
   useEffect(() => {
@@ -164,6 +167,43 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass, onNeedName }: 
             onClick={() => {
               clearActiveSession();
               setSession(null);
+            }}
+          >
+            {t("menu.dismissRejoin")}
+          </Button>
+        </div>
+      )}
+
+      {offlineGame && (
+        <div className="w-full flex gap-2">
+          <Button
+            variant="secondary"
+            size="lg"
+            className={cn(menuBtnClass, "flex-1")}
+            onClick={() => setLocation(restoreOfflineResume(offlineGame))}
+            aria-label={`${t("menu.resumeOffline")}, ${t("menu.resumeOfflineDetail", {
+              round: String(offlineGame.state.round),
+              bots: String(offlineGame.state.players.filter((p) => p.isBot).length),
+            })}`}
+          >
+            <Bot className={menuIconClass} />
+            <span className="flex flex-col items-start leading-tight">
+              <span>{t("menu.resumeOffline")}</span>
+              <span className="text-xs font-normal opacity-80">
+                {t("menu.resumeOfflineDetail", {
+                  round: String(offlineGame.state.round),
+                  bots: String(offlineGame.state.players.filter((p) => p.isBot).length),
+                })}
+              </span>
+            </span>
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="shrink-0"
+            onClick={() => {
+              clearOfflineResume();
+              setOfflineGame(null);
             }}
           >
             {t("menu.dismissRejoin")}

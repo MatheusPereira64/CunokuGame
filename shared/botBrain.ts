@@ -71,7 +71,7 @@ export function decideBotTurn(state: GameState, playerIndex: number, difficulty:
 }
 
 /** Sem poder: troca a pior carta conhecida se a comprada for menor, ou põe carta baixa numa desconhecida. */
-function plainCardAction(state: GameState, playerIndex: number): GameAction {
+export function plainCardAction(state: GameState, playerIndex: number): GameAction {
   const player = state.players[playerIndex];
   const drawn = state.drawnCard!;
   const free = replaceableIndexes(state, player);

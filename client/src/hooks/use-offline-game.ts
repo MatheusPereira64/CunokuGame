@@ -3,6 +3,8 @@ import { GameState, GameAction } from "@shared/schema";
 import { processOfflineAction } from "@/utils/offlineGameLogic";
 import { applyBotReactions } from "@shared/cardPowers";
 import { BotPlayer } from "@/utils/botPlayer";
+import { saveOfflineResume } from "@/lib/offlineResume";
+import { loadPlayStyle } from "@/lib/playStyle";
 
 export function useOfflineGame(
   initialGameState: GameState | null,
@@ -24,13 +26,17 @@ export function useOfflineGame(
       });
       latestState.current = initialGameState;
       setGameState(initialGameState);
+      // Fechar o app antes da primeira jogada também deixa a partida para retomar
+      saveOfflineResume(playerId, initialGameState);
     }
-  }, [initialGameState]);
+  }, [initialGameState, playerId]);
 
   const commitState = useCallback((state: GameState) => {
     latestState.current = state;
     setGameState(state);
     sessionStorage.setItem(`offline_game_${playerId}`, JSON.stringify(state));
+    // Também no aparelho: fechar o app no meio não perde a partida
+    saveOfflineResume(playerId, state);
   }, [playerId]);
 
   // Bots descartam fora da vez a carta que sabem ser igual ao topo, um instante depois da jogada
@@ -93,9 +99,10 @@ export function useOfflineGame(
   useEffect(() => {
     if (gameState && botPlayers.size === 0) {
       const bots = new Map<string, BotPlayer>();
+      const style = sessionStorage.getItem(`offline_mirror_${playerId}`) === "1" ? loadPlayStyle() : null;
       gameState.players.forEach((player) => {
         if (player.isBot) {
-          bots.set(player.id, new BotPlayer(player.name, botDifficulty));
+          bots.set(player.id, new BotPlayer(player.name, botDifficulty, style));
         }
       });
       setBotPlayers(bots);

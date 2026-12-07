@@ -32,6 +32,7 @@ import { clearActiveSession, saveActiveSession } from "@/lib/activeSession";
 import { buildInviteUrl } from "@/lib/inviteLink";
 import { loadTableTheme, subscribeTableTheme } from "@/lib/tableTheme";
 import { copyToClipboard } from "@/lib/clipboard";
+import { nameMirrorBots, recordPlayStyle, recordPlayStyleGame } from "@/lib/playStyle";
 import type { SwapHighlight } from "@/components/game/swapHighlight";
 import { ActiveTable, ConnectingScreen, renderPregame } from "@/pages/gameTable";
 import { applyOfflineSession, isOpeningDeal, leftWaitingRoom, matchInProgress, pendingTableHolds, playTableAnimations, syncFinishedMatch } from "@/pages/gameMotion";
@@ -199,6 +200,8 @@ export default function Game() {
   const vsProfessor = isOffline && sessionStorage.getItem(`offline_professor_${playerId}`) === "1";
   // Tutorial jogável: partida arrumada para ensinar as primeiras jogadas
   const inTutorial = isOffline && sessionStorage.getItem(`offline_tutorial_${playerId}`) === "1";
+  // Reflexo: bots offline que copiam o seu estilo
+  const vsMirror = isOffline && sessionStorage.getItem(`offline_mirror_${playerId}`) === "1";
   const [professorTip, setProfessorTip] = useState<(CoachTip & { id: number }) | null>(null);
   const clearProfessorTip = useCallback(() => setProfessorTip(null), []);
 
@@ -211,13 +214,15 @@ export default function Game() {
       const state = gameStateRef.current;
       if (state) {
         tallyRef.current = tallyAction(tallyRef.current, state, playerId, action);
+        // Seu estilo (para o Reflexo): o tutorial é arrumado e não conta
+        if (!inTutorial && !isSpectator) recordPlayStyle(state, playerId, action);
         const myIndex = state.players.findIndex((p) => p.id === playerId);
         const tip = vsProfessor && myIndex === state.currentPlayerIndex ? coachTip(state, myIndex, action) : null;
         if (tip) setProfessorTip({ ...tip, id: Date.now() });
       }
       rawSendAction(action);
     },
-    [rawSendAction, playerId, vsProfessor],
+    [rawSendAction, playerId, vsProfessor, inTutorial, isSpectator],
   );
 
   // Conquistas: avaliadas uma vez quando a partida termina; a revanche zera a contagem
@@ -236,6 +241,7 @@ export default function Game() {
     // Desafios da semana: uma vez por partida (recarregar a página no fim não conta de novo);
     // o tutorial não vale
     const matchKey = `${playerId}:${state.winnerId}:${state.players.map((p) => p.score).join(",")}`;
+    if (!inTutorial) recordPlayStyleGame(matchKey);
     const weekly = inTutorial || !markWeeklyRecorded(matchKey)
       ? { completed: [], feats: [] }
       : recordWeeklyMatch({ state, playerId, tally: tallyRef.current, vsBots: isOffline, difficulty: botDifficulty });
@@ -500,7 +506,10 @@ export default function Game() {
   useEffect(() => () => clearTimeout(swapHighlightTimer.current), []);
 
   // Quem jogou o quê aparece no assento dele; o que mexe nas suas cartas vira alerta
-  const { seatNotices, personalAlert } = useActionFeed(gameState, playerId, t);
+  const { seatNotices, personalAlert, announcement } = useActionFeed(gameState, playerId, t);
+  // Leitor de tela: a vez de quem joga e o que os outros fizeram
+  const turnPlayer = gameState && !gameState.winnerId ? gameState.players[gameState.currentPlayerIndex] : undefined;
+  const turnAnnouncement = turnPlayer ? (turnPlayer.id === playerId ? t("a11y.yourTurn") : t("a11y.turnOf", { player: turnPlayer.name })) : "";
 
   // Vento: o efeito fica no assento atingido; o texto vem do aviso da jogada.
   const lastWindCount = useRef<number | null>(null);
@@ -713,6 +722,10 @@ export default function Game() {
       const difficulty = (sessionStorage.getItem(`offline_difficulty_${playerId}`) as "easy" | "medium" | "hard" | null) ?? "medium";
       // Mesmas regras; o torneio continua somando (ou recomeça, se já teve campeão)
       const fresh = createOfflineGame(myName, gameState.players.filter((p) => p.isBot).length, difficulty, carryToNextMatch(gameState));
+      if (vsMirror) {
+        nameMirrorBots(fresh.gameState, t("bots.mirrorName"));
+        sessionStorage.setItem(`offline_mirror_${fresh.playerId}`, "1");
+      }
       sessionStorage.setItem(`offline_game_${fresh.playerId}`, JSON.stringify(fresh.gameState));
       sessionStorage.setItem(`offline_player_${fresh.playerId}`, fresh.playerId);
       sessionStorage.setItem(`offline_difficulty_${fresh.playerId}`, difficulty);
@@ -778,6 +791,10 @@ export default function Game() {
   if (!gameState) return <ConnectingScreen roomCode={roomCode} t={t} />;
 
   return (
+    <>
+    {/* Leitor de tela: só texto, fora da vista. A vez é anunciada à parte das jogadas */}
+    <div className="sr-only" aria-live="polite" aria-atomic="true">{turnAnnouncement}</div>
+    <div className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</div>
     <ActiveTable
       isPortrait={isPortrait}
       isCompact={isCompact}
@@ -828,5 +845,6 @@ export default function Game() {
       newFeats={newFeats}
       weeklyDone={weeklyDone}
     />
+    </>
   );
 }

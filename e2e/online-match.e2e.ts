@@ -18,7 +18,7 @@ test("partida online com espectador até o fim e revanche", async ({ browser }) 
   await ana.page.getByRole("button", { name: /Iniciar jogo/ }).click();
 
   // O espectador vê a mesa com o selo, sem nada para jogar
-  await expect(caio.page.getByRole("button", { name: /BARALHO/ })).toBeVisible({ timeout: 15_000 });
+  await expect(caio.page.getByRole("button", { name: /baralho/i })).toBeVisible({ timeout: 15_000 });
   await expect(caio.page.getByText("Assistindo")).toBeVisible();
   await expect(caio.page.getByRole("button", { name: "Descartar", exact: true })).toBeHidden();
 
@@ -55,7 +55,7 @@ test("quem cai volta para o mesmo assento", async ({ browser }) => {
   const code = await createOnlineRoom(ana.page, "Ana");
   await joinRoom(bia.page, code, "Bia");
   await ana.page.getByRole("button", { name: /Iniciar jogo/ }).click();
-  await expect(bia.page.getByRole("button", { name: /BARALHO/ })).toBeVisible({ timeout: 15_000 });
+  await expect(bia.page.getByRole("button", { name: /baralho/i })).toBeVisible({ timeout: 15_000 });
 
   // Bia fecha o jogo: a mesa da Ana mostra que ela caiu
   const biaUrl = bia.page.url();
@@ -66,7 +66,7 @@ test("quem cai volta para o mesmo assento", async ({ browser }) => {
   // Abre de novo pelo mesmo endereço: volta para o assento e o aviso some
   const back = await biaContext.newPage();
   await back.goto(biaUrl);
-  await expect(back.getByRole("button", { name: /BARALHO/ })).toBeVisible({ timeout: 15_000 });
+  await expect(back.getByRole("button", { name: /baralho/i })).toBeVisible({ timeout: 15_000 });
   await expect(back.getByText("Aguardando jogadores")).toBeHidden();
   await expect(ana.page.getByText(/Caiu ·|Fora da partida/)).toBeHidden({ timeout: 15_000 });
   // O nome do assento continua o mesmo, mesmo sem o nome guardado na aba nova

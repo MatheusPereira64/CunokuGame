@@ -222,6 +222,16 @@ button, [role="button"], .felt-table {
   }
 }
 
+/* Opção "Menos movimento" do jogo: o mesmo corte, mesmo com o sistema permitindo animações */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Giro 3D da carta: entra de lado, passa da frente e assenta (a face troca no meio do giro) */
 @keyframes card-flip-reveal {
   0% { transform: perspective(700px) rotateY(-90deg) scale(1.08); }

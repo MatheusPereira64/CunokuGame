@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { WeeklyChallenges } from "@/components/WeeklyChallenges";
+import { AccessibilityOptions } from "@/components/AccessibilityOptions";
 import { Award, Lock, Paintbrush } from "lucide-react";
 import { FEAT_IDS, FEAT_REWARDS, featForReward, type FeatReward } from "@shared/matchFeats";
 import { getEmoteEmoji } from "@shared/emotes";
@@ -123,6 +124,7 @@ export function TableThemePicker() {
           ))}
         </div>
       </div>
+      <AccessibilityOptions />
       <WeeklyChallenges />
       <FeatList feats={feats} />
     </div>

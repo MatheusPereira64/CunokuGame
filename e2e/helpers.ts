@@ -19,8 +19,10 @@ export async function playStep(page: Page, declare = false) {
   }
   const discard = page.getByRole("button", { name: "Descartar", exact: true });
   if (await discard.isVisible().catch(() => false)) return discard.click({ timeout: 1500 }).catch(() => undefined);
-  const deck = page.getByRole("button", { name: /BARALHO/ });
-  if (await deck.isEnabled().catch(() => false)) await deck.click({ timeout: 1500 }).catch(() => undefined);
+  const deck = page.getByRole("button", { name: /baralho/i });
+  // Com limite: se a partida acaba no meio da jogada, o modal de fim esconde o baralho da árvore
+  // de acessibilidade e isEnabled sem limite ficaria esperando para sempre
+  if (await deck.isEnabled({ timeout: 1000 }).catch(() => false)) await deck.click({ timeout: 1500 }).catch(() => undefined);
 }
 
 export function gameOverDialog(page: Page) {

@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import type { Card } from "@shared/schema";
-import { PlayingCard } from "@/components/PlayingCard";
+import { cardLabel, PlayingCard } from "@/components/PlayingCard";
 import { Button } from "@/components/Button";
 import { cn, fit } from "@/lib/utils";
 import { useI18n } from "@/contexts/i18n-context";
@@ -123,6 +123,15 @@ function QuickDiscardButton({ compact, safe, onDiscard }: { compact: boolean; sa
   );
 }
 
+function handCardLabel(c: HandCardState, t: (key: string, vars?: Record<string, string>) => string): string {
+  const what = c.hidden || !c.face || c.face.isHidden ? t("a11y.cardUnknown") : cardLabel(c.face, t);
+  const parts = [t("a11y.myCard", { n: String(c.index + 1), card: what })];
+  if (c.sealed) parts.push(t("a11y.cardSealed"));
+  if (c.canReplace && !c.sealed) parts.push(t("a11y.cardCanReplace"));
+  if (c.canMatch) parts.push(t("a11y.cardCanMatch"));
+  return parts.join(", ");
+}
+
 export function MyHandCard({
   c,
   layout,
@@ -141,6 +150,7 @@ export function MyHandCard({
   registerCardPosition: (key: string, el: HTMLElement | null, card?: Card) => void;
 }) {
   const compact = layout === "compact";
+  const { t } = useI18n();
   return (
     <motion.div
       className={cn("relative flex flex-col items-center group", c.dealClass, c.heldInvisible && "invisible", wrapperClass(layout, c.index))}
@@ -154,7 +164,9 @@ export function MyHandCard({
       <button
         type="button"
         onClick={onClick}
-        className="relative block w-full border-0 bg-transparent p-0 text-left"
+        aria-label={handCardLabel(c, t)}
+        aria-pressed={c.selected || undefined}
+        className="relative block w-full rounded-xl border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300"
         ref={(el) => registerCardPosition(`${playerId}_${c.index}`, el, c.card)}
         data-card-target={`${playerId}:${c.index}`}
       >

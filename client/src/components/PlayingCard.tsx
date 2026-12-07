@@ -4,6 +4,18 @@ import { type Card } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import { Club, Crown, Diamond, Heart, Spade, Eye, Glasses, ArrowLeftRight, Lock, Plus, Sparkles, Users, Wind } from "lucide-react";
 import { loadTableTheme, subscribeTableTheme, type CardBackId } from "@/lib/tableTheme";
+import { suitColorClass, useA11y } from "@/lib/accessibility";
+import { useI18n } from "@/contexts/i18n-context";
+
+type Translate = (key: string, vars?: Record<string, string>) => string;
+
+/** Nome da carta para leitor de tela: "7 de copas", "Rei de paus", "Coringa". */
+export function cardLabel(card: Pick<Card, "rank" | "suit"> | undefined, t: Translate): string {
+  if (!card) return t("card.back");
+  if (card.rank === "Joker") return t("card.rank.Joker");
+  const rank = /^\d+$/.test(card.rank) ? card.rank : t(`card.rank.${card.rank}`);
+  return t("card.name", { rank, suit: t(`card.suit.${card.suit}`) });
+}
 
 interface PlayingCardProps {
   card?: Card; // Se ausente, é um verso de carta ou slot vazio
@@ -189,7 +201,9 @@ function CardBack({ variant }: { variant: CardBackId }) {
 
 export function PlayingCard({ card, hidden, onClick, className, selected, animate = true, backOverride }: PlayingCardProps) {
   const theme = useSyncExternalStore(subscribeTableTheme, loadTableTheme, loadTableTheme);
-  const isRed = card?.suit === "hearts" || card?.suit === "diamonds";
+  const { t } = useI18n();
+  // Modo daltônico: baralho de 4 cores (cada naipe com a sua)
+  const { colorblind } = useA11y();
 
   const getIcon = (suit?: string) => {
     switch (suit) {
@@ -207,6 +221,7 @@ export function PlayingCard({ card, hidden, onClick, className, selected, animat
   };
 
   const isBack = hidden || !card || card.isHidden;
+  const label = isBack ? t("card.back") : cardLabel(card, t);
   const AbilityIcon = !isBack ? getAbilityIcon(card?.rank) : null;
 
   // Virou de lado (espiada, revelação, fim da partida): gira em 3D em vez de só trocar a face
@@ -225,6 +240,8 @@ export function PlayingCard({ card, hidden, onClick, className, selected, animat
       animate={{ scale: 1, opacity: 1 }}
       onClick={onClick}
       onAnimationEnd={() => setFlip(null)}
+      role="img"
+      aria-label={label}
       className={cn(
         "relative w-24 h-36 rounded-xl border-2 cursor-pointer transition-all duration-300 select-none card-shadow overflow-hidden",
         flip === "reveal" && "card-flip-reveal",
@@ -240,9 +257,10 @@ export function PlayingCard({ card, hidden, onClick, className, selected, animat
       {/* Frente da carta */}
       {!isBack && card && (
         <div
+          aria-hidden="true"
           className={cn(
             "w-full h-full p-2 flex flex-col justify-between",
-            isRed ? "text-red-600" : "text-gray-900"
+            suitColorClass(card.suit, colorblind)
           )}
         >
           {/* Canto superior */}

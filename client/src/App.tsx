@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { MotionConfig } from "framer-motion";
+import { applyA11yClasses, useA11y } from "@/lib/accessibility";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -52,7 +54,11 @@ function DeepLinkListener() {
 }
 
 function App() {
+  const a11y = useA11y();
+  useEffect(() => applyA11yClasses(a11y), [a11y]);
   return (
+    // "user" segue o sistema; a opção do jogo corta o movimento mesmo com o sistema permitindo
+    <MotionConfig reducedMotion={a11y.reduceMotion ? "always" : "user"}>
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <TooltipProvider>
@@ -66,6 +72,7 @@ function App() {
         </TooltipProvider>
       </I18nProvider>
     </QueryClientProvider>
+    </MotionConfig>
   );
 }
 
