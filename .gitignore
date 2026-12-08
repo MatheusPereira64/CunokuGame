@@ -22,3 +22,8 @@ playwright-report
 
 # Firebase do Android: vem do secret GOOGLE_SERVICES_JSON no build
 android/app/google-services.json
+
+# Backups locais do banco (script/db-backup.sh): nunca no git
+backup/
+*.dump
+*.dump.gpg

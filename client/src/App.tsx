@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 import { applyA11yClasses, useA11y } from "@/lib/accessibility";
 import { Switch, Route } from "wouter";
@@ -17,6 +17,9 @@ import JoinInvite from "@/pages/JoinInvite";
 import NotFound from "@/pages/not-found";
 import PublicProfile from "@/pages/PublicProfile";
 import Stats from "@/pages/Stats";
+
+// Painel do administrador: carregado só quando alguém abre /admin
+const Admin = lazy(() => import("@/pages/Admin"));
 import { parseInviteCode } from "@shared/invite";
 import { isNativeApp } from "@/lib/gameServer";
 
@@ -28,6 +31,13 @@ function Router() {
       <Route path="/game/:code" component={Game} />
       <Route path="/p/:nickname">{(params) => <PublicProfile nickname={params.nickname ?? ""} />}</Route>
       <Route path="/estatisticas" component={Stats} />
+      <Route path="/admin">
+        {() => (
+          <Suspense fallback={null}>
+            <Admin />
+          </Suspense>
+        )}
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );

@@ -28,6 +28,8 @@ import {
 import { ensureRankSchema } from "./rankEnsure";
 import { handleFriendsApi } from "@shared/friendsApi";
 import { handleClubsApi } from "@shared/clubsApi";
+import { handleAdminApi } from "@shared/adminApi";
+import { adminAccessFromEnv } from "@shared/adminService";
 import { handlePushApi } from "@shared/pushApi";
 import { WS_REPLACED_CODE } from "@shared/roomCode";
 import { notifyAccount, pushConfigFromEnv } from "@shared/push/pushStore";
@@ -201,7 +203,7 @@ export function registerRoutes(
   });
 
   // Amigos entre contas e presença online (mesma lógica do Worker, em shared/friendsApi)
-  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|club(\/[a-z]+)?|presence|push\/[a-z]+)$/, async (req, res) => {
+  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|club(\/[a-z]+)?|presence|push\/[a-z]+|admin\/[a-z]+)$/, async (req, res) => {
     try {
       const db = await ensureRankSchema();
       if (!db) return res.status(503).json({ message: "Database unavailable" });
@@ -212,7 +214,9 @@ export function registerRoutes(
         token: bearerToken(req.header("authorization")),
         readBody: async () => req.body,
       };
+      const searchParams = new URLSearchParams(req.originalUrl.split("?")[1] ?? "");
       const out =
+        (await handleAdminApi({ ...common, access: adminAccessFromEnv({ ADMIN_PLAYER_IDS: process.env.ADMIN_PLAYER_IDS, ADMIN_EMAILS: process.env.ADMIN_EMAILS }), searchParams })) ??
         (await handlePushApi({ ...common, config: pushConfig })) ??
         (await handleClubsApi({ ...common, getWeekResults: (week) => competitionStore.getResultsForWeek(week) })) ??
         (await handleFriendsApi({
@@ -427,116 +431,101 @@ export function registerRoutes(
     disconnectTimers.set(roomCode, timer);
   }
 
+  /** Mensagens de quem só assiste: fica fora de live.sockets, então não ocupa vaga nem conta como jogador. */
+  async function watchRoom(ws: WebSocket, msg: { code?: unknown }) {
+    const code = String(msg.code || "").toUpperCase();
+    const live = getOrCreateLive(code);
+    const ok = await handleWatchMessage(storage, live.session, makeMessenger(code), code, (m) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
+    });
+    if (ok) {
+      live.spectators.add(ws);
+      ws.once("close", () => live.spectators.delete(ws));
+    }
+  }
+
+  async function joinRoom(ws: WebSocket, msg: any) {
+    const { code, playerId, name, rankToken, iconId, accent } = msg;
+    const live = getOrCreateLive(code);
+    await handleJoinMessage(
+      storage,
+      live.session,
+      makeMessenger(code),
+      { code, playerId, name, rankToken, iconId, accent },
+      (id) => {
+        // Conexão nova do mesmo jogador: encerra a antiga, que o celular abandonou ao reconectar
+        const previous = live.sockets.get(id);
+        live.sockets.set(id, ws);
+        if (previous && previous !== ws) previous.close(WS_REPLACED_CODE, "replaced");
+      },
+      (m) => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
+      },
+      scheduleNextBotTurn,
+      competitionStore,
+    );
+  }
+
+  /** Mensagens de quem já entrou numa sala. */
+  async function handleRoomMessage(roomCode: string, playerId: string, msg: any) {
+    const messenger = makeMessenger(roomCode);
+    switch (msg.type) {
+      case "start_game":
+        await handleStartGame(storage, getOrCreateLive(roomCode).session, messenger, roomCode, playerId, scheduleNextBotTurn);
+        return;
+      case "set_rules":
+        await handleSetRules(storage, getOrCreateLive(roomCode).session, messenger, roomCode, playerId, msg.rules);
+        return;
+      case "rematch":
+        await handleRematch(storage, messenger, roomCode, playerId, scheduleNextBotTurn);
+        return;
+      case "player_action":
+        await handlePlayerAction(
+          storage,
+          messenger,
+          roomCode,
+          playerId,
+          msg.action,
+          scheduleNextBotTurn,
+          getOrCreateLive(roomCode).session,
+          competitionStore,
+        );
+        return;
+      case "emote":
+        handleEmote(getOrCreateLive(roomCode).session, messenger, playerId, msg.emoteId);
+        return;
+    }
+  }
+
   wss.on("connection", (ws) => {
     let currentRoom: string | null = null;
     let currentPlayer: string | null = null;
 
     ws.on("message", async (data) => {
       try {
-        if (data.toString() === "ping") {
+        const text = data.toString();
+        if (text === "ping") {
           ws.send("pong");
           return;
         }
-        const msg = JSON.parse(data.toString());
-
+        const msg = JSON.parse(text);
         if (msg.type === "watch") {
-          // Espectador: fica fora de live.sockets, então não ocupa vaga nem conta como jogador
-          const code = String(msg.code || "").toUpperCase();
-          const live = getOrCreateLive(code);
-          const ok = await handleWatchMessage(storage, live.session, makeMessenger(code), code, (m) => {
-            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
-          });
-          if (ok) {
-            live.spectators.add(ws);
-            ws.once("close", () => live.spectators.delete(ws));
-          }
+          await watchRoom(ws, msg);
           return;
         }
-
         if (msg.type === "join") {
-          const { code, playerId, name, rankToken, iconId, accent } = msg;
-          currentRoom = code;
-          currentPlayer = playerId;
-          const live = getOrCreateLive(code);
-          const messenger = makeMessenger(code);
-
-          await handleJoinMessage(
-            storage,
-            live.session,
-            messenger,
-            { code, playerId, name, rankToken, iconId, accent },
-            (id) => {
-              // Conexão nova do mesmo jogador: encerra a antiga, que o celular abandonou ao reconectar
-              const previous = live.sockets.get(id);
-              live.sockets.set(id, ws);
-              if (previous && previous !== ws) previous.close(WS_REPLACED_CODE, "replaced");
-            },
-            (m) => {
-              if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
-            },
-            scheduleNextBotTurn,
-            competitionStore,
-          );
+          currentRoom = msg.code;
+          currentPlayer = msg.playerId;
+          await joinRoom(ws, msg);
+          return;
         }
-
-        if (msg.type === "start_game") {
-          const roomCode = currentRoom;
-          const playerId = currentPlayer;
-          if (!roomCode || !playerId) {
-            ws.send(
-              JSON.stringify({
-                type: "error",
-                message: "No room associated with connection. Please reconnect.",
-              }),
-            );
-            return;
+        if (!currentRoom || !currentPlayer) {
+          if (msg.type === "start_game") {
+            ws.send(JSON.stringify({ type: "error", message: "No room associated with connection. Please reconnect." }));
           }
-          const live = getOrCreateLive(roomCode);
-          await handleStartGame(
-            storage,
-            live.session,
-            makeMessenger(roomCode),
-            roomCode,
-            playerId,
-            scheduleNextBotTurn,
-          );
-        }
-
-        if (msg.type === "set_rules") {
-          if (!currentRoom || !currentPlayer) return;
-          const live = getOrCreateLive(currentRoom);
-          await handleSetRules(storage, live.session, makeMessenger(currentRoom), currentRoom, currentPlayer, msg.rules);
           return;
         }
-
-        if (msg.type === "rematch") {
-          if (!currentRoom || !currentPlayer) return;
-          await handleRematch(storage, makeMessenger(currentRoom), currentRoom, currentPlayer, scheduleNextBotTurn);
-          return;
-        }
-
-        if (msg.type === "player_action") {
-          const roomCode = currentRoom;
-          const playerId = currentPlayer;
-          if (!roomCode || !playerId) return;
-          await handlePlayerAction(
-            storage,
-            makeMessenger(roomCode),
-            roomCode,
-            playerId,
-            msg.action,
-            scheduleNextBotTurn,
-            getOrCreateLive(roomCode).session,
-            competitionStore,
-          );
-        }
-
-        if (msg.type === "emote") {
-          const roomCode = currentRoom;
-          const playerId = currentPlayer;
-          if (!roomCode || !playerId) return;
-          handleEmote(getOrCreateLive(roomCode).session, makeMessenger(roomCode), playerId, msg.emoteId);
-        }
+        await handleRoomMessage(currentRoom, currentPlayer, msg);
       } catch (e) {
         console.error("WS Error", e);
       }

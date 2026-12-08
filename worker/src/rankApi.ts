@@ -15,6 +15,8 @@ import { createDb, ensureSchema } from "./db";
 import { handleFriendsApi } from "../../shared/friendsApi";
 import { handleClubsApi } from "../../shared/clubsApi";
 import { handlePushApi } from "../../shared/pushApi";
+import { handleAdminApi } from "../../shared/adminApi";
+import { adminAccessFromEnv } from "../../shared/adminService";
 import { notifyAccount, pushConfigFromEnv } from "../../shared/push/pushStore";
 import { inviteNotice } from "../../shared/push/notices";
 import { createCompetitionStore } from "./storage";
@@ -80,6 +82,8 @@ async function dispatchRankRoute(request: Request, env: Env, db: RankDb, path: s
   const ctx: RouteCtx = { request, db, json, token: bearerToken(request.headers.get("authorization")) };
   const pushConfig = pushConfigFromEnv(env);
   const common = { db, method, path, token: ctx.token, readBody: () => request.json() };
+  const admin = await handleAdminApi({ ...common, access: adminAccessFromEnv(env), searchParams: new URL(request.url).searchParams });
+  if (admin) return json(admin.body, admin.status);
   const push = await handlePushApi({ ...common, config: pushConfig });
   if (push) return json(push.body, push.status);
   const clubs = await handleClubsApi({ ...common, getWeekResults: (week) => createCompetitionStore(env).getResultsForWeek(week) });

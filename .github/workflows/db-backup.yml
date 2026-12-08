@@ -1,0 +1,60 @@
+name: Backup do banco
+
+# Todo dia: copia o banco do Neon, restaura a cópia num Postgres descartável para provar
+# que ela volta inteira, e guarda o arquivo criptografado por 30 dias.
+# Precisa de dois secrets (ver docs/BACKUP_BANCO.md): NEON_DATABASE_URL e BACKUP_PASSPHRASE.
+on:
+  schedule:
+    - cron: "17 6 * * *" # 03:17 em Brasília
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Copiar, restaurar e guardar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: ${{ secrets.NEON_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Conferir os secrets
+        id: setup
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Backup desligado: faltam os secrets NEON_DATABASE_URL e/ou BACKUP_PASSPHRASE (docs/BACKUP_BANCO.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 24 ]; then
+            echo "::error::BACKUP_PASSPHRASE curta demais: use pelo menos 24 caracteres (o arquivo fica num repositório público)."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - # actions/checkout@v4
+        if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Copiar, restaurar, conferir e criptografar
+        if: steps.setup.outputs.ready == 'true'
+        run: bash script/db-backup.sh
+        env:
+          OUT_DIR: backup
+
+      - name: Guardar por 30 dias
+        if: steps.setup.outputs.ready == 'true'
+        # actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: backup/${{ env.BACKUP_NAME }}
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0

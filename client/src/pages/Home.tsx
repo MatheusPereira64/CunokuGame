@@ -120,7 +120,8 @@ async function prepareCreateNetwork(mode: NetworkMode, toast: Notice, t: Transla
   }
 }
 
-export default function Home() {
+/** Música do menu, com novas tentativas porque o WebView libera o autoplay um pouco depois. */
+function useMenuMusic() {
   // Menu livre em portrait/landscape; libera trava se veio da partida
   useEffect(() => {
     let cancelled = false;
@@ -150,6 +151,30 @@ export default function Home() {
       audioManager.stopAllMusic();
     };
   }, []);
+}
+
+/** Escolhe o servidor da sala (nuvem ou o host da Wi-Fi local). Falso se o endereço for inválido. */
+function applyJoinServer(hostAddress: string, toast: Notice, t: Translate): boolean {
+  if (!hostAddress.trim()) {
+    if (isNativeApp()) setServerBase(DEFAULT_CLOUD_SERVER);
+    else clearServerBase();
+    setLanJoinUrl(null);
+    setNetworkMode("server");
+    return true;
+  }
+  const normalized = normalizeServerBase(hostAddress);
+  if (!normalized) {
+    toast({ title: t("join.invalidHost"), description: t("join.invalidHostDesc"), variant: "destructive" });
+    return false;
+  }
+  setServerBase(normalized);
+  setLanJoinUrl(normalized);
+  setNetworkMode("lan");
+  return true;
+}
+
+export default function Home() {
+  useMenuMusic();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { t, language, setLanguage } = useI18n();
@@ -175,8 +200,11 @@ export default function Home() {
     "w-full",
     fit(isLandscapeMenu, "text-sm h-9 py-1.5", "text-lg py-6")
   );
-  const dialogHeaderClass = cn(isLandscapeMenu && "space-y-0.5 pr-6 text-left");
-  const dialogDescClass = cn(isLandscapeMenu && "text-xs leading-snug line-clamp-2");
+  /** Os dois botões lado a lado no retrato; na paisagem viram botões do menu */
+  const pairBtnClass = fit(isLandscapeMenu, menuBtnClass, "w-full text-base py-6 h-auto");
+  const pairIconClass = fit(isLandscapeMenu, menuIconClass, "mr-2 w-5 h-5");
+  const dialogHeaderClass = cn(fit(isLandscapeMenu, "space-y-0.5 pr-6 text-left", ""));
+  const dialogDescClass = cn(fit(isLandscapeMenu, "text-xs leading-snug line-clamp-2", ""));
   const dialogCtaClass = cn("w-full", fit(isLandscapeMenu, "mt-2 h-9 text-sm", "mt-4"));
   const [languageOpen, setLanguageOpen] = useState(false);
   const [name, setName] = useState(() => loadProfile().displayName);
@@ -250,32 +278,7 @@ export default function Home() {
     }
   };
 
-  /** Escolhe o servidor da sala (nuvem ou o host da Wi-Fi local). Falso se o endereço for inválido. */
-  const applyJoinNetwork = (): boolean => {
-    if (hostAddress.trim()) {
-      const normalized = normalizeServerBase(hostAddress);
-      if (!normalized) {
-        toast({
-          title: t("join.invalidHost"),
-          description: t("join.invalidHostDesc"),
-          variant: "destructive",
-        });
-        return false;
-      }
-      setServerBase(normalized);
-      setLanJoinUrl(normalized);
-      setNetworkMode("lan");
-    } else {
-      if (isNativeApp()) {
-        setServerBase(DEFAULT_CLOUD_SERVER);
-      } else {
-        clearServerBase();
-      }
-      setLanJoinUrl(null);
-      setNetworkMode("server");
-    }
-    return true;
-  };
+  const applyJoinNetwork = () => applyJoinServer(hostAddress, toast, t);
 
   /** Assistir uma sala: não precisa de nome nem ocupa vaga. */
   const handleWatch = () => {
@@ -329,7 +332,7 @@ export default function Home() {
             aria-label={t(`lang.${language}`)}
           >
             <Languages className={cn("mr-2 max-[440px]:mr-0", fit(isLandscapeMenu, "h-3.5 w-3.5", "h-4 w-4"))} />
-            <span className={cn(!isLandscapeMenu && "max-[440px]:!hidden")}>
+            <span className={cn(fit(isLandscapeMenu, "", "max-[440px]:!hidden"))}>
               <SelectValue />
             </span>
             {!isLandscapeMenu && (
@@ -367,8 +370,7 @@ export default function Home() {
             compact={isLandscapeMenu}
             highlight={showNameHint}
             onSaved={(p) => {
-              if (!name.trim() && p.displayName) setName(p.displayName);
-              else if (p.displayName) setName(p.displayName);
+              if (p.displayName) setName(p.displayName);
               if (p.displayName.trim()) setShowNameHint(false);
             }}
           />
@@ -408,7 +410,7 @@ export default function Home() {
             initial={{ scale: 0.8 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 200 }}
-            className={cn("inline-block", isLandscapeMenu && "w-full")}
+            className={cn("inline-block", fit(isLandscapeMenu, "w-full", ""))}
           >
             <h1
               className={cn(
@@ -451,7 +453,7 @@ export default function Home() {
             <DialogContent className={dialogContentClass}>
               <DialogHeader className={dialogHeaderClass}>
                 <DialogTitle className={cn("font-display text-indigo-900", fit(isLandscapeMenu, "text-lg", "text-2xl"))}>
-                  {createStep === "network" ? t("create.networkTitle") : t("create.title")}
+                  {t(createStep === "network" ? "create.networkTitle" : "create.title")}
                 </DialogTitle>
                 <DialogDescription className={dialogDescClass}>
                   {createStep === "network" ? t("create.networkDescription") : t("create.description")}
@@ -459,7 +461,7 @@ export default function Home() {
               </DialogHeader>
 
               {createStep === "network" ? (
-                <div className={cn(dialogBodyClass, isLandscapeMenu && "grid grid-cols-2 gap-2 space-y-0")}>
+                <div className={cn(dialogBodyClass, fit(isLandscapeMenu, "grid grid-cols-2 gap-2 space-y-0", ""))}>
                   <button
                     type="button"
                     className={cn(
@@ -476,7 +478,7 @@ export default function Home() {
                         <Wifi className={fit(isLandscapeMenu, "w-4 h-4", "w-5 h-5")} />
                       </div>
                       <div>
-                        <div className={cn("font-bold text-indigo-900", isLandscapeMenu && "text-sm")}>{t("create.networkLan")}</div>
+                        <div className={cn("font-bold text-indigo-900", fit(isLandscapeMenu, "text-sm", ""))}>{t("create.networkLan")}</div>
                         <p className={cn("text-gray-600", fit(isLandscapeMenu, "text-[11px] mt-0.5 leading-snug", "text-sm mt-1"))}>
                           {t("create.networkLanDesc")}
                         </p>
@@ -499,7 +501,7 @@ export default function Home() {
                         <Cloud className={fit(isLandscapeMenu, "w-4 h-4", "w-5 h-5")} />
                       </div>
                       <div>
-                        <div className={cn("font-bold text-indigo-900", isLandscapeMenu && "text-sm")}>{t("create.networkServer")}</div>
+                        <div className={cn("font-bold text-indigo-900", fit(isLandscapeMenu, "text-sm", ""))}>{t("create.networkServer")}</div>
                         <p className={cn("text-gray-600", fit(isLandscapeMenu, "text-[11px] mt-0.5 leading-snug", "text-sm mt-1"))}>
                           {t("create.networkServerDesc")}
                         </p>
@@ -670,7 +672,7 @@ export default function Home() {
                 )}
 
                 <Button 
-                  className={cn(dialogCtaClass, isLandscapeMenu && "hidden")} 
+                  className={cn(dialogCtaClass, fit(isLandscapeMenu, "hidden", ""))} 
                   onClick={handleCreate} 
                   isLoading={createRoom.isPending}
                 >
@@ -854,7 +856,7 @@ export default function Home() {
                   )}
                 </div>
                 <Button 
-                  className={cn(dialogCtaClass, isLandscapeMenu && "hidden")} 
+                  className={cn(dialogCtaClass, fit(isLandscapeMenu, "hidden", ""))} 
                   onClick={handleJoin} 
                   isLoading={joinRoom.isPending}
                 >
@@ -868,7 +870,7 @@ export default function Home() {
                   isLoading={joinRoom.isPending}
                 >
                   {t("join.joinRoom")} <ArrowRight className="ml-2 w-4 h-4" />
-              <Button variant="ghost" className={cn("w-full text-indigo-800", isLandscapeMenu ? "h-8 text-xs" : "-mt-2")} onClick={handleWatch}>
+              <Button variant="ghost" className={cn("w-full text-indigo-800", fit(isLandscapeMenu, "h-8 text-xs", "-mt-2"))} onClick={handleWatch}>
                 <Eye className="mr-2 h-4 w-4" /> {t("watch.button")}
               </Button>
                 </Button>
@@ -877,16 +879,16 @@ export default function Home() {
           </Dialog>
 
           {/* Em retrato ficam lado a lado para o menu caber sem rolagem */}
-          <div className={cn(isLandscapeMenu ? "contents" : "grid grid-cols-2 gap-3")}>
+          <div className={cn(fit(isLandscapeMenu, "contents", "grid grid-cols-2 gap-3"))}>
             <DailyChallengeDialog
               compact={isLandscapeMenu}
-              triggerClassName={isLandscapeMenu ? menuBtnClass : "w-full text-base py-6 h-auto"}
-              iconClassName={isLandscapeMenu ? menuIconClass : "mr-2 w-5 h-5"}
+              triggerClassName={pairBtnClass}
+              iconClassName={pairIconClass}
             />
             <LeagueDialog
               compact={isLandscapeMenu}
-              triggerClassName={isLandscapeMenu ? menuBtnClass : "w-full text-base py-6 h-auto"}
-              iconClassName={isLandscapeMenu ? menuIconClass : "mr-2 w-5 h-5"}
+              triggerClassName={pairBtnClass}
+              iconClassName={pairIconClass}
             />
           </div>
 

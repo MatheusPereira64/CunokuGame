@@ -137,6 +137,14 @@ export const api = {
     /** App aberto (e sala de espera): devolve convites recebidos */
     presence: { method: 'POST' as const, path: '/api/rank/presence' },
   },
+  admin: {
+    /** Se a conta logada é admin (e o ID dela, para cadastrar) */
+    check: { method: 'GET' as const, path: '/api/rank/admin/check' },
+    overview: { method: 'GET' as const, path: '/api/rank/admin/overview' },
+    /** ?q=busca&sort=new|games|seen */
+    accounts: { method: 'GET' as const, path: '/api/rank/admin/accounts' },
+    rooms: { method: 'GET' as const, path: '/api/rank/admin/rooms' },
+  },
   clubs: {
     /** Seu clube, membros e pontos da semana */
     mine: { method: 'GET' as const, path: '/api/rank/club' },

@@ -40,6 +40,19 @@ import { applyOfflineSession, isOpeningDeal, leftWaitingRoom, matchInProgress, p
 const QUEUE_START_RETRY_MS = 2000;
 const SWAP_HIGHLIGHT_MS = 6000;
 
+/** Marca da partida offline guardada ao criar (professor, tutorial, Reflexo). */
+function offlineFlag(isOffline: boolean, kind: "professor" | "tutorial" | "mirror", playerId: string): boolean {
+  return isOffline && sessionStorage.getItem(`offline_${kind}_${playerId}`) === "1";
+}
+
+/** Leitor de tela: de quem é a vez (vazio com a partida encerrada). */
+function turnAnnouncementText(gameState: GameState | null | undefined, playerId: string, t: (key: string, vars?: Record<string, string>) => string): string {
+  if (!gameState || gameState.winnerId) return "";
+  const turnPlayer = gameState.players[gameState.currentPlayerIndex];
+  if (!turnPlayer) return "";
+  return turnPlayer.id === playerId ? t("a11y.yourTurn") : t("a11y.turnOf", { player: turnPlayer.name });
+}
+
 export default function Game() {
   const [, params] = useRoute("/game/:code");
   const [, setLocation] = useLocation();
@@ -197,11 +210,11 @@ export default function Game() {
   const rawSendAction = isOffline ? sendOfflineAction : sendOnlineAction;
 
   // Professor: partida offline criada com a dificuldade "professor" (os bots jogam no médio)
-  const vsProfessor = isOffline && sessionStorage.getItem(`offline_professor_${playerId}`) === "1";
+  const vsProfessor = offlineFlag(isOffline, "professor", playerId);
   // Tutorial jogável: partida arrumada para ensinar as primeiras jogadas
-  const inTutorial = isOffline && sessionStorage.getItem(`offline_tutorial_${playerId}`) === "1";
+  const inTutorial = offlineFlag(isOffline, "tutorial", playerId);
   // Reflexo: bots offline que copiam o seu estilo
-  const vsMirror = isOffline && sessionStorage.getItem(`offline_mirror_${playerId}`) === "1";
+  const vsMirror = offlineFlag(isOffline, "mirror", playerId);
   const [professorTip, setProfessorTip] = useState<(CoachTip & { id: number }) | null>(null);
   const clearProfessorTip = useCallback(() => setProfessorTip(null), []);
 
@@ -508,8 +521,7 @@ export default function Game() {
   // Quem jogou o quê aparece no assento dele; o que mexe nas suas cartas vira alerta
   const { seatNotices, personalAlert, announcement } = useActionFeed(gameState, playerId, t);
   // Leitor de tela: a vez de quem joga e o que os outros fizeram
-  const turnPlayer = gameState && !gameState.winnerId ? gameState.players[gameState.currentPlayerIndex] : undefined;
-  const turnAnnouncement = turnPlayer ? (turnPlayer.id === playerId ? t("a11y.yourTurn") : t("a11y.turnOf", { player: turnPlayer.name })) : "";
+  const turnAnnouncement = turnAnnouncementText(gameState, playerId, t);
 
   // Vento: o efeito fica no assento atingido; o texto vem do aviso da jogada.
   const lastWindCount = useRef<number | null>(null);

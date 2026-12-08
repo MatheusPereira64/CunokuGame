@@ -263,114 +263,93 @@ export class RoomDurableObject extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  /** Envia para um socket sem derrubar a mensagem se ele já fechou. */
+  private sender(ws: WebSocket) {
+    return (m: unknown) => {
+      try {
+        ws.send(JSON.stringify(m));
+      } catch {
+        /* ignore */
+      }
+    };
+  }
+
+  private async watchRoom(ws: WebSocket, msg: { code?: unknown }) {
+    this.roomCode = String(msg.code || "").toUpperCase();
+    const ok = await handleWatchMessage(this.storage(), this.session, this.makeMessenger(), this.roomCode, this.sender(ws));
+    if (ok) this.setAttachment(ws, { playerId: null, roomCode: this.roomCode, spectator: true });
+  }
+
+  private async joinRoom(ws: WebSocket, msg: any) {
+    const { code, playerId, name, rankToken, iconId, accent } = msg;
+    this.roomCode = String(code).toUpperCase();
+    await handleJoinMessage(
+      this.storage(),
+      this.session,
+      this.makeMessenger(),
+      { code: this.roomCode, playerId, name, rankToken, iconId, accent },
+      (id) => {
+        this.setAttachment(ws, { playerId: id, roomCode: this.roomCode });
+        this.closeOlderSockets(ws, id);
+      },
+      this.sender(ws),
+      (c, s) => this.scheduleBot(c, s),
+      createCompetitionStore(this.env),
+    );
+    await this.saveSession();
+  }
+
+  /** Mensagens de quem já entrou na sala. */
+  private async handleRoomMessage(roomCode: string, playerId: string, msg: any) {
+    const storage = this.storage();
+    const messenger = this.makeMessenger();
+    const schedule = (c: string, s: GameState) => this.scheduleBot(c, s);
+    switch (msg.type) {
+      case "start_game":
+        await handleStartGame(storage, this.session, messenger, roomCode, playerId, schedule);
+        break;
+      case "set_rules":
+        await handleSetRules(storage, this.session, messenger, roomCode, playerId, msg.rules);
+        break;
+      case "rematch":
+        await handleRematch(storage, messenger, roomCode, playerId, schedule);
+        break;
+      case "player_action":
+        await handlePlayerAction(storage, messenger, roomCode, playerId, msg.action, schedule, this.session, createCompetitionStore(this.env));
+        break;
+      case "emote":
+        handleEmote(this.session, messenger, playerId, msg.emoteId);
+        return;
+      default:
+        return;
+    }
+    await this.saveSession();
+  }
+
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     await this.loadSession();
     const text = typeof message === "string" ? message : new TextDecoder().decode(message);
 
     try {
       const msg = JSON.parse(text);
-      const storage = this.storage();
-      const messenger = this.makeMessenger();
-
       if (msg.type === "watch") {
-        this.roomCode = String(msg.code || "").toUpperCase();
-        const ok = await handleWatchMessage(storage, this.session, messenger, this.roomCode, (m) => {
-          try {
-            ws.send(JSON.stringify(m));
-          } catch {
-            /* ignore */
-          }
-        });
-        if (ok) this.setAttachment(ws, { playerId: null, roomCode: this.roomCode, spectator: true });
+        await this.watchRoom(ws, msg);
         return;
       }
-
       if (msg.type === "join") {
-        const { code, playerId, name, rankToken, iconId, accent } = msg;
-        this.roomCode = String(code).toUpperCase();
-        await handleJoinMessage(
-          storage,
-          this.session,
-          messenger,
-          { code: this.roomCode, playerId, name, rankToken, iconId, accent },
-          (id) => {
-            this.setAttachment(ws, { playerId: id, roomCode: this.roomCode });
-            this.closeOlderSockets(ws, id);
-          },
-            (m) => {
-            try {
-              ws.send(JSON.stringify(m));
-            } catch {
-              /* ignore */
-            }
-          },
-          (c, s) => this.scheduleBot(c, s),
-          createCompetitionStore(this.env),
-        );
-        await this.saveSession();
+        await this.joinRoom(ws, msg);
         return;
       }
-
       const att = ws.deserializeAttachment() as Attachment | null;
       const roomCode = att?.roomCode || this.roomCode;
       const playerId = att?.playerId;
-
-      if (msg.type === "start_game") {
-        if (!playerId) {
-          ws.send(
-            JSON.stringify({
-              type: "error",
-              message: "No room associated with connection. Please reconnect.",
-            }),
-          );
-          return;
+      if (!playerId || !roomCode) {
+        if (msg.type === "start_game") {
+          ws.send(JSON.stringify({ type: "error", message: "No room associated with connection. Please reconnect." }));
         }
-        await handleStartGame(
-          storage,
-          this.session,
-          messenger,
-          roomCode,
-          playerId,
-          (c, s) => this.scheduleBot(c, s),
-        );
-        await this.saveSession();
         return;
       }
-
-      if (msg.type === "set_rules") {
-        if (!playerId || !roomCode) return;
-        await handleSetRules(storage, this.session, messenger, roomCode, playerId, msg.rules);
-        await this.saveSession();
-        return;
-      }
-
-      if (msg.type === "rematch") {
-        if (!playerId) return;
-        await handleRematch(storage, messenger, roomCode, playerId, (c, s) => this.scheduleBot(c, s));
-        await this.saveSession();
-        return;
-      }
-
-      if (msg.type === "player_action") {
-        if (!playerId || !roomCode) return;
-        await handlePlayerAction(
-          storage,
-          messenger,
-          roomCode,
-          playerId,
-          msg.action,
-          (c, s) => this.scheduleBot(c, s),
-          this.session,
-          createCompetitionStore(this.env),
-        );
-        await this.saveSession();
-        return;
-      }
-
-      if (msg.type === "emote") {
-        if (!playerId) return;
-        handleEmote(this.session, messenger, playerId, msg.emoteId);
-      }
+      await this.handleRoomMessage(roomCode, playerId, msg);
     } catch (e) {
       console.error("RoomDO message error", e);
     }

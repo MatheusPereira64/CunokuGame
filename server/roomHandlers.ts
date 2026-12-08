@@ -648,30 +648,29 @@ export function createFilteringMessenger(
     }
   };
 
+  const notifyGameState = (state: GameState) => {
+    if (!onGameState) return;
+    try {
+      onGameState(state, getIds());
+    } catch {
+      // Aviso por push nunca pode travar a partida
+    }
+  };
+
   return {
     send: sendRaw,
     broadcast(msg: unknown, excludePlayerId?: string | null) {
       const m = msg as { type?: string; state?: GameState };
-      if (m.type === "game_state" && m.state && onGameState) {
-        try {
-          onGameState(m.state, getIds());
-        } catch {
-          // Aviso por push nunca pode travar a partida
-        }
-      }
+      const state = m.type === "game_state" ? m.state : undefined;
+      if (state) notifyGameState(state);
+      // Cada um recebe a partida só com as cartas que pode ver
+      const viewFor = (viewerId: string) => (state ? { ...m, state: filterGameStateForPlayer(state, viewerId) } : msg);
       for (const id of getIds()) {
-        if (excludePlayerId && id === excludePlayerId) continue;
-        if (m.type === "game_state" && m.state) {
-          sendRaw(id, { ...m, state: filterGameStateForPlayer(m.state, id) });
-        } else {
-          sendRaw(id, msg);
-        }
+        if (id !== excludePlayerId) sendRaw(id, viewFor(id));
       }
       const spectators = getSpectators().filter((sock) => sock.open);
       if (spectators.length === 0) return;
-      const data = JSON.stringify(
-        m.type === "game_state" && m.state ? { ...m, state: filterGameStateForPlayer(m.state, SPECTATOR_ID) } : msg,
-      );
+      const data = JSON.stringify(viewFor(SPECTATOR_ID));
       for (const sock of spectators) sock.send(data);
     },
     getConnectedPlayerIds: getIds,

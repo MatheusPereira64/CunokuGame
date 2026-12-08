@@ -13,4 +13,8 @@ export type Env = {
   VAPID_SUBJECT?: string;
   /** Android: JSON da conta de serviço do Firebase (secret) */
   FCM_SERVICE_ACCOUNT?: string;
+  /** IDs de conta (separados por vírgula) que veem o painel /admin. Sem a variável, ninguém vê. */
+  ADMIN_PLAYER_IDS?: string;
+  /** E-mails (separados por vírgula) das contas que veem o painel /admin */
+  ADMIN_EMAILS?: string;
 };

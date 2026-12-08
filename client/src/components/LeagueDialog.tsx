@@ -39,6 +39,44 @@ function ZoneIcon({ zone }: { zone?: "promote" | "demote" | null }) {
   return <span className="w-3.5 shrink-0" />;
 }
 
+type Standings = NonNullable<ReturnType<typeof useLeagueStandings>["data"]>;
+
+/** Sua posição na liga desta semana, ou o aviso de por que não aparece. */
+function MyStanding({ data }: { data: Standings }) {
+  const { t } = useI18n();
+  const me = data.me;
+  if (!me) {
+    return (
+      <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+        {isRankLoggedIn() ? t("league.notRanked") : t("competition.loginRequired")}
+      </p>
+    );
+  }
+  const total = data.divisions?.find((d) => d.id === data.myDivision)?.totalPlayers ?? data.totalPlayers;
+  return (
+    <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-indigo-950">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-bold">
+          {t("league.yourRank", {
+            rank: String(me.rank),
+            total: String(total),
+          })}
+        </span>
+        {me.division ? <DivisionBadge division={me.division} /> : <RankBadge rank={me.tier} />}
+      </div>
+      <div className="mt-1 text-sm">
+        {me.points} {t("league.pointsShort")} · {me.wins} {t("profile.wins").toLowerCase()} ·{" "}
+        {me.games} {t("profile.gamesPlayed").toLowerCase()}
+      </div>
+      {me.zone && (
+        <div className={cn("mt-1 text-xs font-semibold", me.zone === "promote" ? "text-emerald-700" : "text-red-700")}>
+          {t(me.zone === "promote" ? "league.youPromote" : "league.youDemote")}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface LeagueDialogProps {
   compact?: boolean;
   triggerClassName?: string;
@@ -91,32 +129,7 @@ export function LeagueDialog({ compact = false, triggerClassName, iconClassName 
 
           {data && (
             <>
-              {data.me ? (
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-indigo-950">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold">
-                      {t("league.yourRank", {
-                        rank: String(data.me.rank),
-                        total: String(data.divisions?.find((d) => d.id === data.myDivision)?.totalPlayers ?? data.totalPlayers),
-                      })}
-                    </span>
-                    {data.me.division ? <DivisionBadge division={data.me.division} /> : <RankBadge rank={data.me.tier} />}
-                  </div>
-                  <div className="mt-1 text-sm">
-                    {data.me.points} {t("league.pointsShort")} · {data.me.wins} {t("profile.wins").toLowerCase()} ·{" "}
-                    {data.me.games} {t("profile.gamesPlayed").toLowerCase()}
-                  </div>
-                  {data.me.zone && (
-                    <div className={cn("mt-1 text-xs font-semibold", data.me.zone === "promote" ? "text-emerald-700" : "text-red-700")}>
-                      {t(data.me.zone === "promote" ? "league.youPromote" : "league.youDemote")}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
-                  {isRankLoggedIn() ? t("league.notRanked") : t("competition.loginRequired")}
-                </p>
-              )}
+              <MyStanding data={data} />
 
               <div>
                 <h3 className="mb-1.5 text-sm font-bold text-indigo-900">{t("league.thisWeek")}</h3>

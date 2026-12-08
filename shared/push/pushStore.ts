@@ -60,6 +60,21 @@ export async function deletePushSubscription(db: Db, playerId: string, sub: Push
 export type PushText = { title: string; body: string };
 export type PushNotice = { url: string; tag: string; text: Record<PushLang, PushText> };
 
+function pushLangOf(value: unknown): PushLang {
+  return (["pt", "es", "en"].includes(String(value)) ? value : "pt") as PushLang;
+}
+
+/** Envia para um aparelho; null quando o servidor não tem chave para esse tipo de aparelho. */
+async function sendToDevice(config: PushConfig, sub: PushSubscriptionInput, payload: PushText & { url: string; tag: string }): Promise<PushOutcome | null> {
+  try {
+    if (sub.kind === "web" && config.vapid) return await sendWebPush(sub, payload, config.vapid);
+    if (sub.kind === "fcm" && config.fcm) return await sendFcm(config.fcm, sub.token, payload);
+    return null;
+  } catch {
+    return "failed";
+  }
+}
+
 /** Manda o aviso para todos os aparelhos da conta; apaga os que não existem mais. */
 export async function notifyAccount(db: Db, config: PushConfig, playerId: string, notice: PushNotice): Promise<number> {
   if (!config.vapid && !config.fcm) return 0;
@@ -67,18 +82,8 @@ export async function notifyAccount(db: Db, config: PushConfig, playerId: string
   let sent = 0;
   for (const row of rows) {
     const sub = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as PushSubscriptionInput;
-    const lang = (["pt", "es", "en"].includes(String(row.lang)) ? row.lang : "pt") as PushLang;
-    const text = notice.text[lang];
-    let outcome: PushOutcome = "failed";
-    try {
-      if (sub.kind === "web" && config.vapid) {
-        outcome = await sendWebPush(sub, { ...text, url: notice.url, tag: notice.tag }, config.vapid);
-      } else if (sub.kind === "fcm" && config.fcm) {
-        outcome = await sendFcm(config.fcm, sub.token, { ...text, url: notice.url, tag: notice.tag });
-      } else continue;
-    } catch {
-      outcome = "failed";
-    }
+    const text = notice.text[pushLangOf(row.lang)];
+    const outcome = await sendToDevice(config, sub, { ...text, url: notice.url, tag: notice.tag });
     if (outcome === "sent") sent++;
     if (outcome === "gone") await db.execute(sql`DELETE FROM rank_push_subs WHERE id = ${String(row.id)}`);
   }

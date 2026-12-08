@@ -9,35 +9,46 @@ type Moment = { botIds: string[]; lines: TableSignal[]; chance: number };
 
 const say = phraseSignal;
 
+/** Só entra na lista quem tem algum bot para falar. */
+function moment(botIds: string[], lines: TableSignal[], chance: number): Moment[] {
+  return botIds.length ? [{ botIds, lines, chance }] : [];
+}
+
+/** Fim de jogo: quem ganhou comemora, quem perdeu cumprimenta. */
+function endMoments(next: GameState, bots: string[]): Moment[] {
+  const winners = bots.filter((id) => didPlayerWin(next, id));
+  const losers = bots.filter((id) => !winners.includes(id));
+  return [
+    ...moment(winners, [say("gg"), "party", say("thanks"), "smirk"], 0.6),
+    ...moment(losers, [say("gg"), say("close"), "sad", "clap"], 0.5),
+  ];
+}
+
+/** Alguém declarou Cunoku: o bot que declarou provoca, os outros duvidam. */
+function declareMoments(prev: GameState, next: GameState, bots: string[]): Moment[] {
+  const declarer = next.finalRoundDeclarerId;
+  if (!declarer || declarer === prev.finalRoundDeclarerId) return [];
+  return [
+    ...moment(bots.filter((id) => id === declarer), [say("mine"), "smirk", "monocle"], 0.55),
+    ...moment(bots.filter((id) => id !== declarer), [say("sure"), "think", "wow"], 0.4),
+  ];
+}
+
+/** Quem estava na vez fez a troca; o bot do outro lado reclama. */
+function swapMoments(prev: GameState, next: GameState, bots: string[]): Moment[] {
+  const swap = next.lastSwap;
+  if (!swap || swap.count === prev.lastSwap?.count) return [];
+  const actor = prev.players[prev.currentPlayerIndex]?.id;
+  const victims = [swap.player1Id, swap.player2Id].filter((id) => id !== actor && bots.includes(id));
+  return moment(victims, [say("hey"), "angry", "monocle"], 0.35);
+}
+
 /** Momentos da partida que valem um comentário de algum bot, do mais ao menos importante. */
 export function chatMoments(prev: GameState, next: GameState): Moment[] {
   const bots = next.players.filter((p) => p.isBot).map((p) => p.id);
   if (bots.length === 0) return [];
-  const moments: Moment[] = [];
-
-  if (!prev.winnerId && next.winnerId) {
-    const winners = bots.filter((id) => didPlayerWin(next, id));
-    const losers = bots.filter((id) => !winners.includes(id));
-    if (winners.length) moments.push({ botIds: winners, lines: [say("gg"), "party", say("thanks"), "smirk"], chance: 0.6 });
-    if (losers.length) moments.push({ botIds: losers, lines: [say("gg"), say("close"), "sad", "clap"], chance: 0.5 });
-    return moments;
-  }
-
-  const declarer = next.finalRoundDeclarerId;
-  if (declarer && declarer !== prev.finalRoundDeclarerId) {
-    if (bots.includes(declarer)) moments.push({ botIds: [declarer], lines: [say("mine"), "smirk", "monocle"], chance: 0.55 });
-    const others = bots.filter((id) => id !== declarer);
-    if (others.length) moments.push({ botIds: others, lines: [say("sure"), "think", "wow"], chance: 0.4 });
-  }
-
-  const swap = next.lastSwap;
-  if (swap && swap.count !== prev.lastSwap?.count) {
-    // Quem estava na vez fez a troca; o bot do outro lado reclama
-    const actor = prev.players[prev.currentPlayerIndex]?.id;
-    const victims = [swap.player1Id, swap.player2Id].filter((id) => id !== actor && bots.includes(id));
-    if (victims.length) moments.push({ botIds: victims, lines: [say("hey"), "angry", "monocle"], chance: 0.35 });
-  }
-  return moments;
+  if (!prev.winnerId && next.winnerId) return endMoments(next, bots);
+  return [...declareMoments(prev, next, bots), ...swapMoments(prev, next, bots)];
 }
 
 /**
