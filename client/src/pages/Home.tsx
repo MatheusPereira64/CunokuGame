@@ -18,6 +18,8 @@ import { createOfflineGame } from "@/utils/localGame";
 import { audioManager } from "@/utils/audioManager";
 import { VolumeControl } from "@/components/VolumeControl";
 import { TableThemeButton } from "@/components/TableThemePicker";
+import { SettingsButton } from "@/components/SettingsButton";
+import { WeeklyChallengesButton } from "@/components/WeeklyChallenges";
 import { HomeFeatures } from "@/components/HomeFeatures";
 import { RulesDialog } from "@/components/RulesDialog";
 import { InstallAppButton } from "@/components/InstallAppButton";
@@ -383,6 +385,8 @@ export default function Home() {
         >
           <VolumeControl />
           <TableThemeButton />
+          <WeeklyChallengesButton />
+          <SettingsButton />
         </div>
       </div>
       </div>

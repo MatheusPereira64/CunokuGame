@@ -14,6 +14,8 @@ import { ArrowLeft, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VolumeControl } from "@/components/VolumeControl";
 import { TableThemeButton } from "@/components/TableThemePicker";
+import { SettingsButton } from "@/components/SettingsButton";
+import { WeeklyChallengesButton } from "@/components/WeeklyChallenges";
 import { PlayerSeat } from "@/components/game/PlayerSeat";
 import { CenterPile } from "@/components/game/CenterPile";
 import { MyArea } from "@/components/game/MyArea";
@@ -141,6 +143,8 @@ function GameTopBar({
         >
           <VolumeControl />
           <TableThemeButton />
+          <WeeklyChallengesButton />
+          <SettingsButton />
         </div>
         <RulesCheatSheet compact={isCompact} />
         {canEmote ? <EmotePicker compact={isCompact} onSelect={onEmote} /> : null}

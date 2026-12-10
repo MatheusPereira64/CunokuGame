@@ -15,6 +15,7 @@ import { useIsCompactGame } from "@/hooks/use-landscape";
 import { useI18n } from "@/contexts/i18n-context";
 import { loadProfile } from "@/lib/playerProfile";
 import { isCardDealt, useDealProgress } from "@/components/animations/dealStore";
+import { useOwnPeeks } from "@/lib/ownPeeks";
 import { slotKey, useTableHold } from "@/components/animations/tableHold";
 
 interface MyAreaProps {
@@ -38,6 +39,9 @@ export function MyArea({ gameState, me, isMyTurn, phase, sendAction, registerCar
   const swapHighlights = useSwapHighlights();
   const [selectedHandIndex, setSelectedHandIndex] = useState<number | null>(null);
   const profile = loadProfile();
+  const ownPeeks = useOwnPeeks();
+  // A face da própria carta só fica à mostra durante a espiada de 20 s (o fim da partida mostra tudo)
+  const seesFace = (card: Card, index: number) => !!me.knownCards[index.toString()] && ownPeeks.has(card.id);
 
   // Ação livre: fora da vez sempre; na própria vez, só antes de comprar
   const canFreeDiscard =
@@ -49,7 +53,7 @@ export function MyArea({ gameState, me, isMyTurn, phase, sendAction, registerCar
   // Cartas que sei serem iguais à do topo: descartá-las não tem risco
   const topDiscard = gameState.discardPile.at(-1);
   const safeDiscards = canFreeDiscard
-    ? me.hand.flatMap((card, index) => (me.knownCards[index.toString()] && card.rank === topDiscard?.rank ? [index] : []))
+    ? me.hand.flatMap((card, index) => (seesFace(card, index) && card.rank === topDiscard?.rank ? [index] : []))
     : [];
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
@@ -84,7 +88,7 @@ export function MyArea({ gameState, me, isMyTurn, phase, sendAction, registerCar
 
   const handCardState = (card: Card, i: number): HandCardState => {
     const sealed = isCardSealed(card.id);
-    const isKnownCard = !!(me.knownCards[i.toString()] || me.knownCards[i]);
+    const isKnownCard = seesFace(card, i);
     const revealedFace = revealedCards[`${me.id}_${card.id}`];
     const canMatch = !isMyTurn && safeDiscards.includes(i);
     const canQuickDiscard = canFreeDiscard && !sealed;

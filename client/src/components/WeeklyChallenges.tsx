@@ -3,12 +3,14 @@ import { challengesForWeek, CHALLENGE_TARGETS, WEEKLY_FEATS, type ChallengeId } 
 import { FEAT_REWARDS } from "@shared/matchFeats";
 import { getEmoteEmoji } from "@shared/emotes";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/Button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useI18n } from "@/contexts/i18n-context";
 import { useWeekly } from "@/lib/weekly";
 import { cn } from "@/lib/utils";
 
 /** Desafios da semana com o progresso, e quanto falta para o próximo prêmio. */
-export function WeeklyChallenges() {
+export function WeeklyChallenges({ showTitle = true }: { showTitle?: boolean }) {
   const { t } = useI18n();
   const weekly = useWeekly();
   const ids = challengesForWeek(weekly.week);
@@ -16,9 +18,11 @@ export function WeeklyChallenges() {
 
   return (
     <div className="space-y-1.5">
-      <Label className="flex items-center gap-1.5">
-        <CalendarCheck className="h-4 w-4" aria-hidden="true" /> {t("weekly.title")}
-      </Label>
+      {showTitle && (
+        <Label className="flex items-center gap-1.5">
+          <CalendarCheck className="h-4 w-4" aria-hidden="true" /> {t("weekly.title")}
+        </Label>
+      )}
       <ul className="space-y-1.5">
         {ids.map((id) => {
           const done = weekly.done.includes(id);
@@ -48,6 +52,26 @@ export function WeeklyChallenges() {
           : t("weekly.allPrizes")}
       </p>
     </div>
+  );
+}
+
+/** Atalho com ícone próprio para ver os desafios da semana sem sair da mesa. */
+export function WeeklyChallengesButton() {
+  const { t } = useI18n();
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" className="relative" aria-label={t("weekly.title")}>
+          <CalendarCheck className="h-5 w-5" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl p-4 sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{t("weekly.title")}</DialogTitle>
+        </DialogHeader>
+        <WeeklyChallenges showTitle={false} />
+      </DialogContent>
+    </Dialog>
   );
 }
 

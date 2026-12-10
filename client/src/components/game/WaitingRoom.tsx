@@ -7,6 +7,8 @@ import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { VolumeControl } from "@/components/VolumeControl";
 import { TableThemeButton } from "@/components/TableThemePicker";
+import { SettingsButton } from "@/components/SettingsButton";
+import { WeeklyChallengesButton } from "@/components/WeeklyChallenges";
 import { cn, fit } from "@/lib/utils";
 import { Copy, Link2, MessageCircle, Wifi } from "lucide-react";
 import { useI18n } from "@/contexts/i18n-context";
@@ -316,6 +318,8 @@ export function WaitingRoom({
         >
           <VolumeControl />
           <TableThemeButton />
+          <WeeklyChallengesButton />
+          <SettingsButton />
         </div>
       </div>
 

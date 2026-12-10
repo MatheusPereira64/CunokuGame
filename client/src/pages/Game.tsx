@@ -14,7 +14,8 @@ import { EMPTY_TALLY, evaluateFeats, tallyAction, type FeatId, type MatchTally }
 import { coachTip, type CoachTip } from "@shared/coach";
 import { addFeats, loadFeats } from "@/lib/feats";
 import { WIND_EFFECT_ID, type TableSignal } from "@shared/emotes";
-import { JOKER_REVEAL_MS, KING_REVEAL_MS, revealCards, type CardReveal } from "@shared/cardPowers";
+import { JOKER_REVEAL_MS, KING_REVEAL_MS, PEEK_REVEAL_MS, revealCards, type CardReveal } from "@shared/cardPowers";
+import { clearOwnPeeks, startOwnPeek } from "@/lib/ownPeeks";
 import { START_COUNTDOWN_MS } from "@shared/matchQueue";
 import { useGameAnimations } from "@/components/animations";
 import { useActionFeed } from "@/hooks/use-action-feed";
@@ -120,7 +121,6 @@ export default function Game() {
   const cardRefs = useRef<Map<string, { x: number; y: number; card?: Card; element?: HTMLElement }>>(new Map());
 
   const [abilityModalOpen, setAbilityModalOpen] = useState(false);
-  const peekTimersRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
   const opponentRevealTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const [revealedOpponentCard, setRevealedOpponentCard] = useState<{
     card: Card;
@@ -359,18 +359,16 @@ export default function Game() {
 
   // Cleanup de timers ao desmontar
   useEffect(() => {
-    const ownTimers = peekTimersRef.current;
     const opponentTimers = opponentRevealTimers.current;
     return () => {
-      ownTimers.forEach((timer) => clearTimeout(timer));
-      ownTimers.clear();
+      clearOwnPeeks();
       opponentTimers.forEach((timer) => clearTimeout(timer));
       opponentTimers.clear();
     };
   }, []);
 
   /** Carta do oponente fica virada só para quem espiou, e volta ao verso em 20s. */
-  const revealOpponentCardInHand = useCallback((targetPlayerId: string, targetCard: Card, durationMs = 20000) => {
+  const revealOpponentCardInHand = useCallback((targetPlayerId: string, targetCard: Card, durationMs = PEEK_REVEAL_MS) => {
     const cardKey = `${targetPlayerId}_${targetCard.id}`;
     setRevealedOpponentCardsInHand((prev) => ({ ...prev, [cardKey]: targetCard }));
     const previous = opponentRevealTimers.current.get(cardKey);
@@ -666,16 +664,9 @@ export default function Game() {
       releaseFace(faceKey);
       audioManager.playCardFlip();
     });
-    const timer = setTimeout(() => {
-      const currentMe = state.players.find((p) => p.id === playerId);
-      if (currentMe?.knownCards[cardIndex.toString()]) {
-        const updatedKnownCards = { ...currentMe.knownCards };
-        delete updatedKnownCards[cardIndex.toString()];
-        currentMe.knownCards = updatedKnownCards;
-      }
-      peekTimersRef.current.delete(cardIndex);
-    }, 20000);
-    peekTimersRef.current.set(cardIndex, timer);
+    // O estado da mesa troca a cada jogada; a contagem fica pela carta, não pelo estado antigo
+    const cardId = state.players.find((p) => p.id === playerId)?.hand[cardIndex]?.id;
+    if (cardId) startOwnPeek(cardId, PEEK_REVEAL_MS);
   };
 
   // Offline não há servidor: a carta espiada do oponente vem do estado local (online chega por private_info)

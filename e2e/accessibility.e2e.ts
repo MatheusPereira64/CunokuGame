@@ -65,3 +65,29 @@ test("Reflexo: bots que jogam como você", async ({ page }) => {
   await dismissOverlays(page);
   await expect(page.getByText("Reflexo", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 });
+
+test("volume, configurações e desafios ficam em menus separados na mesa", async ({ page }) => {
+  await openBotsDialog(page);
+  await page.getByRole("button", { name: "Iniciar Partida" }).click();
+  await expect(page).toHaveURL(/\/game\/offline/);
+  await dismissOverlays(page);
+
+  // O volume mostra só o som
+  await page.getByRole("button", { name: "Ajustar volume" }).click();
+  let dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Som" })).toBeVisible();
+  await expect(dialog.getByText("Modo daltônico")).toHaveCount(0);
+  await expect(dialog.getByText("Desafios da semana")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  // A engrenagem liga o modo daltônico
+  await page.getByRole("button", { name: "Configurações" }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("switch", { name: "Modo daltônico" }).click();
+  await expect(page.locator("html")).toHaveClass(/four-color/);
+  await page.keyboard.press("Escape");
+
+  // Os desafios têm o próprio ícone
+  await page.getByRole("button", { name: "Desafios da semana" }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Desafios da semana" })).toBeVisible();
+});

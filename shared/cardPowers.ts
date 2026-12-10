@@ -3,6 +3,8 @@ import { randomFloat, shuffleInPlace } from "./secureRandom";
 
 /** Regras dos poderes compartilhadas entre o servidor e a partida offline. */
 export const HAND_LIMIT = 6;
+/** Espiar a própria carta (7 ou 8) ou a de um oponente: a face fica à mostra por 20 s. */
+export const PEEK_REVEAL_MS = 20_000;
 export const KING_REVEAL_MS = 20_000;
 export const JOKER_REVEAL_MS = 40_000;
 
