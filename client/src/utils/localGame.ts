@@ -1,5 +1,6 @@
 import { GameState, Player, Card } from "@shared/schema";
 import { randomUUID, shuffleInPlace } from "@shared/secureRandom";
+import { botPlayerFields, pickBotProfiles } from "@shared/botRoster";
 
 /**
  * Cria um baralho completo (ou múltiplos baralhos)
@@ -51,10 +52,12 @@ function getCardValue(rank: string): number {
  * Cria jogadores bots
  */
 function createBotPlayers(count: number, difficulty: "easy" | "medium" | "hard"): Player[] {
-  const names = ["Bot Alpha", "Bot Beta", "Bot Gamma", "Bot Delta", "Bot Epsilon"];
+  // Nome, ícone e raridade vêm do elenco; os raros só aparecem nas dificuldades mais altas
+  const profiles = pickBotProfiles(count, difficulty);
   return Array.from({ length: count }).map((_, i) => ({
     id: randomUUID(),
-    name: names[i] || `Bot ${i + 1}`,
+    name: `Bot ${i + 1}`,
+    ...(profiles[i] ? botPlayerFields(profiles[i]) : {}),
     isBot: true,
     isConnected: true,
     hand: [],

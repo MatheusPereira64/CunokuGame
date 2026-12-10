@@ -67,5 +67,9 @@ export function nameMirrorBots(state: GameState, baseName: string): void {
     .filter((p) => p.isBot)
     .forEach((p, i) => {
       p.name = i === 0 ? baseName : `${baseName} ${i + 1}`;
+      // O Reflexo é você: sai o rosto do elenco e entra o robô
+      p.iconId = "robot";
+      p.accent = "slate";
+      delete p.botId;
     });
 }

@@ -16,6 +16,7 @@ import { seatDetail, seatDetailWithTeam } from "./helpers";
 import { useTargetingSpread } from "./targetingRules";
 import { isCardDealt, useDealProgress } from "@/components/animations/dealStore";
 import { slotKey, useTableHold } from "@/components/animations/tableHold";
+import { botProfileOf } from "@shared/botRoster";
 import { HeldCard } from "./HeldCard";
 
 /** Selo de quem declarou Cunoku, sobre o avatar durante as rodadas finais. */
@@ -245,6 +246,7 @@ export function PlayerSeat({
         compact={compact || isCompact}
         iconId={player.iconId as ProfileIconId | undefined}
         accent={player.accent as ProfileAccent | undefined}
+        rarity={botProfileOf(player)?.rarity}
         className={isCompact ? "scale-[0.85] origin-center" : undefined}
       />
       {/* Sempre ao lado do ícone; no lado direito da mesa abre para dentro, sem sair da tela */}

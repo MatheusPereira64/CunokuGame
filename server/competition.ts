@@ -41,8 +41,8 @@ export type DailyStartResult = {
   createdRoom?: Room;
 };
 
-function makePlayer(id: string, name: string, isBot: boolean): Player {
-  return { id, name, isBot, isConnected: true, hand: [], score: 0, knownCards: {} };
+function makePlayer(id: string, name: string, isBot: boolean, extra: Partial<Player> = {}): Player {
+  return { id, name, isBot, isConnected: true, hand: [], score: 0, knownCards: {}, ...extra };
 }
 
 async function accountIdFor(store: CompetitionStore, token: string | null | undefined) {
@@ -76,7 +76,7 @@ export async function startDailyChallenge(
   const state = GameLogic.createInitialState(
     [
       makePlayer(playerId, account.displayName, false),
-      ...bots.map((b) => makePlayer(b.id, b.name, true)),
+      ...bots.map((b) => makePlayer(b.id, b.name, true, b.playerFields())),
     ],
     { seed: dailySeed(day), dailyDay: day },
   );

@@ -786,6 +786,11 @@ export default function Home() {
                         <SelectItem value="tutorial">{t("create.difficulty.tutorial")}</SelectItem>
                       </SelectContent>
                     </Select>
+                    {(botDifficulty === "medium" || botDifficulty === "hard") && (
+                      <p className="text-xs text-gray-600" data-testid="roster-hint">
+                        {t(`bots.rosterHint.${botDifficulty}`)}
+                      </p>
+                    )}
                     {botDifficulty === "mirror" && (
                       <p className="text-xs text-gray-600" data-testid="mirror-hint">
                         {styleIsReady(loadStyleStats()) ? t("bots.mirrorReady") : t("bots.mirrorLearning")}

@@ -350,7 +350,7 @@ export async function handleStartGame(
     for (const bot of bots) {
       players.push({
         id: bot.id,
-        name: bot.name,
+        ...bot.playerFields(),
         isBot: true,
         isConnected: true,
         hand: [],

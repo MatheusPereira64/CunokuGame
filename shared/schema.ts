@@ -35,6 +35,8 @@ export interface Player {
   /** Ícone e cor do perfil, enviados no join. */
   iconId?: string;
   accent?: string;
+  /** Bot do elenco (shared/botRoster): define a raridade mostrada na mesa */
+  botId?: string;
 }
 
 export interface GameState {

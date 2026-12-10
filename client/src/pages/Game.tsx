@@ -16,6 +16,7 @@ import { addFeats, loadFeats } from "@/lib/feats";
 import { WIND_EFFECT_ID, type TableSignal } from "@shared/emotes";
 import { JOKER_REVEAL_MS, KING_REVEAL_MS, PEEK_REVEAL_MS, revealCards, type CardReveal } from "@shared/cardPowers";
 import { clearOwnPeeks, startOwnPeek } from "@/lib/ownPeeks";
+import { specialBotOf } from "@shared/botRoster";
 import { START_COUNTDOWN_MS } from "@shared/matchQueue";
 import { useGameAnimations } from "@/components/animations";
 import { useActionFeed } from "@/hooks/use-action-feed";
@@ -406,6 +407,21 @@ export default function Game() {
     // showReveals muda com o idioma, e isso não pode repetir a revelação
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [privateReveal]);
+
+  // Bot raro, épico ou lendário na mesa: avisa uma vez por partida, do mais raro
+  const specialBot = specialBotOf(gameState?.players);
+  useEffect(() => {
+    if (!specialBot) return;
+    const key = `bots_announced_${playerId}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    toast({
+      title: t("bots.specialTitle", { name: specialBot.name }),
+      description: t("bots.specialBody", { rarity: t(`bots.rarity.${specialBot.rarity}`) }),
+      duration: 5000,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando o bot especial muda
+  }, [specialBot?.id, playerId]);
 
   // Remove revelações locais quando a carta não está mais na mão do oponente
   useEffect(() => {

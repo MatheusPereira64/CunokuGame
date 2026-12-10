@@ -6,6 +6,7 @@ import {
   type ProfileIconId,
 } from "@/lib/playerProfile";
 import { FRAME_STYLES, type FrameId } from "@shared/cosmetics";
+import type { BotRarity } from "@shared/botRoster";
 import { useI18n } from "@/contexts/i18n-context";
 
 interface AvatarProps {
@@ -26,10 +27,21 @@ interface AvatarProps {
   detail?: string | null;
   /** Só o círculo, para quem mostra o nome por conta própria */
   hideLabel?: boolean;
+  /** Raridade do bot do elenco: raros, épicos e lendários ganham um anel colorido */
+  rarity?: BotRarity;
 }
 
+/** Anel de cada raridade (o comum fica sem anel). */
+const RARITY_RING: Record<BotRarity, string> = {
+  common: "",
+  rare: "ring-4 ring-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.55)]",
+  epic: "ring-4 ring-fuchsia-400 shadow-[0_0_16px_rgba(232,121,249,0.6)]",
+  legendary: "ring-4 ring-amber-300 shadow-[0_0_22px_rgba(252,211,77,0.85)] animate-pulse",
+};
+
 function avatarFace(isBot: boolean | undefined, Icon: ReturnType<typeof getProfileIcon> | null, initials: string, compact?: boolean) {
-  if (isBot) return "🤖";
+  // Bots do elenco têm rosto próprio; os antigos, sem ícone, seguem com o robô
+  if (isBot && !Icon) return "🤖";
   if (Icon) return <Icon className={cn(fit(compact, "w-5 h-5", "w-7 h-7"))} strokeWidth={2.2} />;
   return initials;
 }
@@ -46,7 +58,7 @@ function avatarCircleClass(options: {
     "rounded-full border-4 flex items-center justify-center font-bold shadow-lg transition-all duration-300 relative",
     fit(compact, "w-10 h-10 text-sm", "w-16 h-16 text-xl"),
     isActive ? "border-yellow-400 scale-110 shadow-yellow-400/50" : accentStyle?.ring ?? "border-gray-200",
-    isBot ? "bg-slate-100 text-slate-600" : accentStyle ? `${accentStyle.bg} ${accentStyle.text}` : "bg-white text-indigo-900",
+    accentStyle ? `${accentStyle.bg} ${accentStyle.text}` : fit(isBot, "bg-slate-100 text-slate-600", "bg-white text-indigo-900"),
     !isActive && frameClass,
   );
 }
@@ -65,19 +77,24 @@ export function Avatar({
   titleLabel,
   hideLabel,
   detail,
+  rarity,
 }: AvatarProps) {
   const { t } = useI18n();
   const initials = name.slice(0, 2).toUpperCase();
   const accentStyle = accent ? getProfileAccent(accent) : null;
   const Icon = iconId ? getProfileIcon(iconId) : null;
-  const frameClass =
-    frameId && frameId in FRAME_STYLES ? FRAME_STYLES[frameId as FrameId] : "";
+  const frameClass = rarity
+    ? RARITY_RING[rarity]
+    : frameId && frameId in FRAME_STYLES ? FRAME_STYLES[frameId as FrameId] : "";
+  const rarityLabel = rarity && rarity !== "common" ? t(`bots.rarity.${rarity}`) : undefined;
 
   return (
     <div className={cn("flex flex-col items-center relative", fit(compact, "gap-1", "gap-2"), className)}>
       <div
         className={avatarCircleClass({ compact, isActive, isBot, accentStyle, frameClass })}
+        title={rarityLabel}
       >
+        {rarityLabel && <span className="sr-only">{rarityLabel}</span>}
         {avatarFace(isBot, Icon, initials, compact)}
 
         {isActive && (

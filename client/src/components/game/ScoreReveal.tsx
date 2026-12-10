@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { useI18n } from "@/contexts/i18n-context";
 import { cn } from "@/lib/utils";
 import { audioManager } from "@/utils/audioManager";
+import { botProfileOf } from "@shared/botRoster";
 import type { ProfileAccent, ProfileIconId } from "@/lib/playerProfile";
 
 /** Pausa entre uma carta e outra: rápido o bastante para não cansar, lento para dar suspense. */
@@ -94,6 +95,7 @@ export function ScoreReveal({
                 className="shrink-0"
                 iconId={(isMe ? localProfile.iconId : p.iconId) as ProfileIconId | undefined}
                 accent={(isMe ? localProfile.accent : p.accent) as ProfileAccent | undefined}
+                rarity={botProfileOf(p)?.rarity}
               />
               <span className="truncate font-bold text-gray-900">{p.name}</span>
             </div>
