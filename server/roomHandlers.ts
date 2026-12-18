@@ -275,6 +275,8 @@ export async function handleRematch(
       knownCards: {},
       ...(p.iconId ? { iconId: p.iconId } : {}),
       ...(p.accent ? { accent: p.accent } : {}),
+      // Sem isso o bot perde a raridade e a personalidade na revanche
+      ...(p.botId ? { botId: p.botId } : {}),
     }));
   if (players.length < 2) {
     messenger.send(playerId, { type: "error", message: "Need at least 2 players (including bots) to start" });

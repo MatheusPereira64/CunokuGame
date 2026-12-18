@@ -2,7 +2,7 @@ import type { Player } from "./schema";
 import { randomFloat } from "./secureRandom";
 
 export type BotLevel = "easy" | "medium" | "hard";
-export type BotRarity = "common" | "rare" | "epic" | "legendary";
+export type BotRarity = "common" | "rare" | "epic" | "legendary" | "seasonal";
 
 /** Bot com nome e rosto próprios: o ícone é um dos ícones de perfil do jogo. */
 export type BotProfile = {
@@ -11,6 +11,8 @@ export type BotProfile = {
   iconId: string;
   accent: string;
   rarity: BotRarity;
+  /** Bot de evento: só aparece neste mês (0 = janeiro), em qualquer dificuldade */
+  month?: number;
 };
 
 /**
@@ -38,22 +40,29 @@ export const BOT_ROSTER: readonly BotProfile[] = [
   { id: "rei-dragao", name: "Rei Dragão", iconId: "dragon", accent: "amber", rarity: "legendary" },
   { id: "rainha", name: "A Rainha", iconId: "crown", accent: "amber", rarity: "legendary" },
   { id: "zyx", name: "Zyx", iconId: "alien", accent: "emerald", rarity: "legendary" },
+  // Evento de Natal: só em dezembro
+  { id: "floco", name: "Floco", iconId: "snowman", accent: "blue", rarity: "seasonal", month: 11 },
 ];
 
 /** Peso de cada bot no sorteio, pela raridade. */
-export const RARITY_WEIGHT: Record<BotRarity, number> = { common: 60, rare: 25, epic: 10, legendary: 4 };
+export const RARITY_WEIGHT: Record<BotRarity, number> = { common: 60, rare: 25, epic: 10, legendary: 4, seasonal: 70 };
 
 const LEVEL_ORDER: Record<BotLevel, number> = { easy: 0, medium: 1, hard: 2 };
-const RARITY_MIN_LEVEL: Record<BotRarity, BotLevel> = { common: "easy", rare: "medium", epic: "hard", legendary: "hard" };
+const RARITY_MIN_LEVEL: Record<BotRarity, BotLevel> = { common: "easy", rare: "medium", epic: "hard", legendary: "hard", seasonal: "easy" };
 
-/** Bots que podem aparecer numa dificuldade. */
-export function botPool(level: BotLevel): BotProfile[] {
-  return BOT_ROSTER.filter((bot) => LEVEL_ORDER[level] >= LEVEL_ORDER[RARITY_MIN_LEVEL[bot.rarity]]);
+/** Está na época do bot? Os que não são de evento aparecem o ano todo. */
+export function isBotInSeason(bot: Pick<BotProfile, "month">, now = new Date()): boolean {
+  return bot.month === undefined || bot.month === now.getMonth();
+}
+
+/** Bots que podem aparecer numa dificuldade, na data de hoje. */
+export function botPool(level: BotLevel, now = new Date()): BotProfile[] {
+  return BOT_ROSTER.filter((bot) => isBotInSeason(bot, now) && LEVEL_ORDER[level] >= LEVEL_ORDER[RARITY_MIN_LEVEL[bot.rarity]]);
 }
 
 /** Sorteia bots diferentes entre si, com os raros saindo menos. */
-export function pickBotProfiles(count: number, level: BotLevel, random: () => number = randomFloat): BotProfile[] {
-  const pool = botPool(level);
+export function pickBotProfiles(count: number, level: BotLevel, random: () => number = randomFloat, now = new Date()): BotProfile[] {
+  const pool = botPool(level, now);
   const picked: BotProfile[] = [];
   while (picked.length < count && pool.length > 0) {
     const total = pool.reduce((sum, bot) => sum + RARITY_WEIGHT[bot.rarity], 0);
@@ -75,12 +84,12 @@ export function botProfileOf(player: Pick<Player, "isBot" | "botId">): BotProfil
   return BOT_ROSTER.find((bot) => bot.id === player.botId);
 }
 
-/** Bots raros, épicos e lendários ganham destaque na mesa. */
+/** Bots raros, épicos, lendários e de evento ganham destaque na mesa. */
 export function isSpecialRarity(rarity: BotRarity): boolean {
   return rarity !== "common";
 }
 
-const RARITY_ORDER: readonly BotRarity[] = ["common", "rare", "epic", "legendary"];
+const RARITY_ORDER: readonly BotRarity[] = ["common", "rare", "seasonal", "epic", "legendary"];
 
 /** O bot mais raro da mesa, se houver algum raro, épico ou lendário (para o aviso de entrada). */
 export function specialBotOf(players: readonly Pick<Player, "isBot" | "botId">[] | undefined): BotProfile | undefined {

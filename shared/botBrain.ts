@@ -1,11 +1,11 @@
-import type { GameAction, GameState } from "./schema";
+import type { Card, GameAction, GameState } from "./schema";
 import { HAND_LIMIT, isSealed, replaceableIndexes } from "./cardPowers";
 import { stateRandom } from "./seededRandom";
-import { powerEnabled } from "./roomRules";
+import { powerEnabled, type PowerGroup } from "./roomRules";
 import { hasSeenCard, seenCardsOf } from "./botMemory";
 
 /** O bot sabe o valor da carta: olhou para ela ou a trouxe de um oponente numa troca. */
-function knowsOwnCard(state: GameState, playerIndex: number, index: number): boolean {
+export function knowsOwnCard(state: GameState, playerIndex: number, index: number): boolean {
   const player = state.players[playerIndex];
   return !!player.knownCards[index.toString()] || hasSeenCard(state, player.id, player.hand[index]?.id);
 }
@@ -146,13 +146,65 @@ function lowCardIntoUnknown(state: GameState, playerIndex: number, maxValue: num
   return unknown === undefined ? null : { type: "replace_card", handIndex: unknown };
 }
 
+/** Cartas da própria mão que o bot conhece e que podem sair do lugar. */
+function ownKnownCards(state: GameState, playerIndex: number): { idx: number; card: Card }[] {
+  return state.players[playerIndex].hand
+    .map((card, idx) => ({ idx, card }))
+    .filter(({ idx, card }) => knowsOwnCard(state, playerIndex, idx) && !isSealed(state, card.id));
+}
+
+/** Valete só compensa com uma carta alta conhecida para trocar. */
+function jackAction(state: GameState, playerIndex: number): GameAction | null {
+  if (state.drawnCard!.rank !== "J" || state.drawnFromDiscard) return null;
+  return ownKnownCards(state, playerIndex).some(({ card }) => card.value >= 8) ? { type: "use_ability", ability: "jack" } : null;
+}
+
+/** 7 e 8: espia uma carta própria que ainda não conhece. */
+function peekOwnAction(state: GameState, playerIndex: number): GameAction | null {
+  const rank = state.drawnCard!.rank;
+  if ((rank !== "7" && rank !== "8") || state.drawnFromDiscard) return null;
+  const player = state.players[playerIndex];
+  const unknown = replaceableIndexes(state, player).find((i) => !player.knownCards[i.toString()]);
+  return unknown === undefined ? null : { type: "use_ability", ability: "peek_own", targetPlayerId: player.id, targetCardIndex: unknown };
+}
+
+/** 3 e 4: protege com o selo a melhor carta que conhece na própria mão. */
+function sealOwnAction(state: GameState, playerIndex: number): GameAction | null {
+  const known = ownKnownCards(state, playerIndex).filter(({ card }) => card.value <= 3);
+  if (known.length === 0) return null;
+  const best = known.reduce((a, b) => (b.card.value < a.card.value ? b : a), known[0]);
+  return { type: "use_ability", ability: "seal", targetPlayerId: state.players[playerIndex].id, targetCardIndex: best.idx };
+}
+
+/** A jogada com o poder da carta comprada, se houver um alvo que valha a pena (para as personalidades). */
+export function powerActionFor(state: GameState, playerIndex: number, group: PowerGroup): GameAction | null {
+  switch (group) {
+    case "wind":
+      return windAction(state, playerIndex);
+    case "seal":
+      return sealOwnAction(state, playerIndex);
+    case "peekOpponent":
+      return peekRivalAction(state, playerIndex);
+    case "peekOwn":
+      return peekOwnAction(state, playerIndex);
+    case "swap":
+      return smartSwapAction(state, playerIndex, ownKnownCards(state, playerIndex));
+    case "jack":
+      return jackAction(state, playerIndex);
+    case "queen":
+      return queenAction(state, playerIndex);
+    case "king":
+      return kingAction(state, playerIndex);
+    default:
+      return null;
+  }
+}
+
 /** Difícil: troca quando ganha bem, usa Rainha/Valete/Vento e espia cartas desconhecidas. */
 function decideHardAction(state: GameState, playerIndex: number): GameAction {
   const drawnCard = state.drawnCard!;
   const player = state.players[playerIndex];
-  const knownCards = player.hand
-    .map((card, idx) => ({ idx, card }))
-    .filter(({ idx, card }) => knowsOwnCard(state, playerIndex, idx) && !isSealed(state, card.id));
+  const knownCards = ownKnownCards(state, playerIndex);
 
   if (knownCards.length > 0) {
     const worstIdx = knownCards.reduce((worst, current) => (current.card.value > worst.card.value ? current : worst), knownCards[0]).idx;
@@ -163,23 +215,14 @@ function decideHardAction(state: GameState, playerIndex: number): GameAction {
 
   const queen = queenAction(state, playerIndex);
   if (queen) return queen;
-  // Valete só compensa com uma carta alta conhecida para trocar
-  if (drawnCard.rank === "J" && !state.drawnFromDiscard && knownCards.some(({ card }) => card.value >= 8)) {
-    return { type: "use_ability", ability: "jack" };
-  }
+  const jack = jackAction(state, playerIndex);
+  if (jack) return jack;
 
   const lowOrWind = lowCardOrWind(state, playerIndex, 3);
   if (lowOrWind) return lowOrWind;
 
-  // Espia uma carta própria desconhecida com 7/8
-  if (drawnCard.rank === "7" || drawnCard.rank === "8") {
-    const unknown = replaceableIndexes(state, player).find((i) => !player.knownCards[i.toString()]);
-    if (unknown !== undefined) {
-      return { type: "use_ability", ability: "peek_own", targetPlayerId: player.id, targetCardIndex: unknown };
-    }
-  }
-
   return (
+    peekOwnAction(state, playerIndex) ??
     smartSwapAction(state, playerIndex, knownCards) ??
     peekRivalAction(state, playerIndex) ??
     kingAction(state, playerIndex) ?? { type: "discard_drawn" }
@@ -299,10 +342,10 @@ function bestOpponentEstimate(state: GameState, playerIndex: number): number | n
  * o valor das próprias cartas que já viu e quantas cartas os oponentes têm.
  * Quanto menor a estimativa, maior a chance; o difícil arrisca menos pontos e lê melhor a mesa.
  */
-export function decideBotFinish(state: GameState, playerIndex: number, difficulty: BotDifficulty): boolean {
+export function decideBotFinish(state: GameState, playerIndex: number, difficulty: BotDifficulty, extraBoldness = 0): boolean {
   if (state.round < FINISH_MIN_ROUND || state.isFinalRound || state.turnPhase !== "draw" || state.winnerId) return false;
   // Na reta longa da partida, cada rodada a mais deixa o bot mais disposto a encerrar
-  const boldness = Math.max(0, state.round - LATE_ROUND) * 1.5;
+  const boldness = Math.max(0, state.round - LATE_ROUND) * 1.5 + extraBoldness;
   const score = estimatedHandScore(state, playerIndex) - boldness;
   const rival = bestOpponentEstimate(state, playerIndex);
   const random = stateRandom(state, "finish");

@@ -41,6 +41,7 @@ import {
   GiCat,
   GiDragonHead,
   GiMonkey,
+  GiSnowman,
 } from "react-icons/gi";
 
 export const PROFILE_STORAGE_KEY = "cunoku_player_profile";
@@ -162,6 +163,9 @@ export const PROFILE_ICONS: { id: ProfileIconId; group: ProfileIconGroup; Icon: 
   { id: "dragon", group: "animals", Icon: GiDragonHead },
   { id: "monkey", group: "animals", Icon: GiMonkey },
 ];
+
+/** Rostos só de bots: aparecem na mesa, mas não na escolha de ícone do perfil. */
+const BOT_ONLY_ICONS: Record<string, ProfileIconComponent | undefined> = { snowman: GiSnowman };
 
 export const PROFILE_ACCENTS: {
   id: ProfileAccent;
@@ -334,7 +338,7 @@ export function getProfileIconGroup(iconId: ProfileIconId): ProfileIconGroup {
 }
 
 export function getProfileIcon(iconId: ProfileIconId): ProfileIconComponent {
-  return PROFILE_ICONS.find((i) => i.id === iconId)?.Icon ?? Spade;
+  return PROFILE_ICONS.find((i) => i.id === iconId)?.Icon ?? BOT_ONLY_ICONS[iconId] ?? Spade;
 }
 
 export function getProfileAccent(accent: ProfileAccent) {

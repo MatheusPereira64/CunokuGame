@@ -24,6 +24,7 @@ import {
 } from "@shared/competition";
 import { generateRoomCode, newPlayerId } from "@shared/roomCode";
 import { createBots } from "./bot";
+import { seededRandom } from "@shared/seededRandom";
 import { GameLogic } from "./game";
 import type { CompetitionStore, RankSummary } from "./competitionStore";
 import type { IStorage } from "./storage";
@@ -72,7 +73,9 @@ export async function startDailyChallenge(
   // Código maior que o das salas comuns: não é digitado e evita esgotar os códigos de 4 letras
   const code = generateRoomCode(8);
   const playerId = newPlayerId();
-  const bots = createBots(DAILY_BOT_COUNT, DAILY_BOT_DIFFICULTY);
+  // Os mesmos bots para todo mundo no dia: cada um joga de um jeito e o ranking precisa ser justo.
+  // O sorteio sai do dia, que é público, e não da seed secreta do baralho
+  const bots = createBots(DAILY_BOT_COUNT, DAILY_BOT_DIFFICULTY, seededRandom(`bots:${day}`), now);
   const state = GameLogic.createInitialState(
     [
       makePlayer(playerId, account.displayName, false),

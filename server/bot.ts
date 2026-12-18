@@ -1,5 +1,6 @@
 import { GameState, GameAction } from "@shared/schema";
-import { decideBotFinish, decideBotTurn, type BotDifficulty } from "@shared/botBrain";
+import type { BotDifficulty } from "@shared/botBrain";
+import { decideRosterFinish, decideRosterTurn } from "@shared/botPersonality";
 import { botPlayerFields, pickBotProfiles, type BotProfile } from "@shared/botRoster";
 
 export type { BotDifficulty };
@@ -24,18 +25,18 @@ export class BotPlayer {
   }
 
   decideTurn(state: GameState, playerIndex: number): GameAction {
-    return decideBotTurn(state, playerIndex, this.difficulty);
+    return decideRosterTurn(state, playerIndex, this.difficulty);
   }
 
-  /** Declara Cunoku antes de comprar? Mesma regra do offline (shared/botBrain). */
+  /** Declara Cunoku antes de comprar? Mesma regra do offline (shared/botPersonality). */
   decideFinish(state: GameState, playerIndex: number): boolean {
-    return decideBotFinish(state, playerIndex, this.difficulty);
+    return decideRosterFinish(state, playerIndex, this.difficulty);
   }
 }
 
 /** Sorteia bots do elenco para a dificuldade (os raros só aparecem nas mais altas). */
-export function createBots(count: number, difficulty: BotDifficulty): BotPlayer[] {
-  const profiles = pickBotProfiles(count, difficulty);
+export function createBots(count: number, difficulty: BotDifficulty, random?: () => number, now?: Date): BotPlayer[] {
+  const profiles = pickBotProfiles(count, difficulty, random, now);
   return Array.from({ length: count }).map((_, i) => {
     const profile = profiles[i];
     return new BotPlayer(profile?.name ?? `Bot ${i + 1}`, difficulty, undefined, profile);

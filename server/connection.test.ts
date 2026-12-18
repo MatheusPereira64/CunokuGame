@@ -85,6 +85,14 @@ describe("revanche", () => {
     expect(room.status).toBe("playing");
   });
 
+  it("o bot volta com o mesmo rosto, raridade e personalidade", async () => {
+    const state = finished();
+    const bot = { ...state.players[1]!, id: "bot", name: "Zyx", isBot: true, iconId: "alien", accent: "emerald", botId: "zyx" };
+    const { room } = await rematchFrom({ ...state, players: [...state.players, bot] });
+    const back = (room.gameState as GameState).players.find((p) => p.id === "bot");
+    expect(back).toMatchObject({ name: "Zyx", iconId: "alien", accent: "emerald", botId: "zyx" });
+  });
+
   it("não reinicia partida em andamento nem o desafio diário", async () => {
     const running = staleDisconnect();
     expect((await rematchFrom(running)).room.gameState).toBe(running);

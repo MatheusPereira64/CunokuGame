@@ -36,6 +36,7 @@ const RARITY_RING: Record<BotRarity, string> = {
   common: "",
   rare: "ring-4 ring-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.55)]",
   epic: "ring-4 ring-fuchsia-400 shadow-[0_0_16px_rgba(232,121,249,0.6)]",
+  seasonal: "ring-4 ring-red-500 shadow-[0_0_18px_rgba(239,68,68,0.7)]",
   legendary: "ring-4 ring-amber-300 shadow-[0_0_22px_rgba(252,211,77,0.85)] animate-pulse",
 };
 

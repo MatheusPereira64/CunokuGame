@@ -190,6 +190,19 @@ describe("desafio diário", () => {
     expect(((await storage.getRoom(code!))!.gameState as GameState).logs.length).toBeGreaterThan(state.logs.length);
   });
 
+  it("todo mundo enfrenta os mesmos bots no dia, e eles mudam de um dia para o outro", async () => {
+    const storage = memoryStorage();
+    const store = storeWithAccounts();
+    const botsOf = async (token: string, day: Date) => {
+      const { code } = (await startDailyChallenge(storage, store, token, day))!;
+      return ((await storage.getRoom(code!))!.gameState as GameState).players.filter((p) => p.isBot).map((p) => p.botId);
+    };
+    const ana = await botsOf(TOKEN_A, DAY_1);
+    expect(ana.every(Boolean)).toBe(true);
+    expect(await botsOf(TOKEN_B, DAY_1)).toEqual(ana);
+    expect(await botsOf(TOKEN_A, DAY_2)).not.toEqual(ana);
+  });
+
   it("não deixa bot continuar jogando depois do fim da partida", async () => {
     const storage = memoryStorage();
     const store = storeWithAccounts();

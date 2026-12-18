@@ -1,5 +1,6 @@
 import { GameState, GameAction } from "@shared/schema";
-import { decideBotFinish, decideBotTurn, type BotDifficulty } from "@shared/botBrain";
+import type { BotDifficulty } from "@shared/botBrain";
+import { decideRosterFinish, decideRosterTurn } from "@shared/botPersonality";
 import { randomUUID } from "@shared/secureRandom";
 import { decideStyledFinish, decideStyledTurn, type PlayStyle } from "@shared/botStyle";
 
@@ -21,12 +22,12 @@ export class BotPlayer {
 
   decideTurn(state: GameState, playerIndex: number): GameAction {
     if (this.style) return decideStyledTurn(state, playerIndex, this.style);
-    return decideBotTurn(state, playerIndex, this.difficulty);
+    return decideRosterTurn(state, playerIndex, this.difficulty);
   }
 
-  /** Declara Cunoku antes de comprar? Mesma regra do servidor (shared/botBrain). */
+  /** Declara Cunoku antes de comprar? Mesma regra do servidor (shared/botPersonality). */
   decideFinish(state: GameState, playerIndex: number): boolean {
     if (this.style) return decideStyledFinish(state, playerIndex, this.style);
-    return decideBotFinish(state, playerIndex, this.difficulty);
+    return decideRosterFinish(state, playerIndex, this.difficulty);
   }
 }
