@@ -1,6 +1,7 @@
 import { MatchReward, Player } from "@shared/schema";
 import type { ChallengeId } from "@shared/weeklyChallenges";
 import { WeeklyCompleted } from "@/components/WeeklyChallenges";
+import { AlbumNews } from "@/components/BotAlbum";
 import { TeamResult } from "./TeamResult";
 import type { GameState } from "@shared/schema";
 import { rematchLabelKey, TournamentStandings } from "./TournamentStandings";
@@ -47,6 +48,8 @@ interface GameOverModalProps {
   state?: GameState;
   /** Desafios da semana completados nesta partida */
   weeklyDone?: readonly ChallengeId[];
+  /** Bots vencidos pela primeira vez nesta partida */
+  albumNews?: readonly string[];
 }
 
 export function GameOverModal({
@@ -63,6 +66,7 @@ export function GameOverModal({
   newFeats = [],
   state,
   weeklyDone = [],
+  albumNews = [],
 }: GameOverModalProps) {
   const isCompact = useIsCompactGame();
   const { toast } = useToast();
@@ -144,6 +148,7 @@ export function GameOverModal({
         {state?.tournament && <TournamentStandings state={state} localPlayerId={localPlayerId} />}
 
         <WeeklyCompleted ids={weeklyDone} />
+        <AlbumNews ids={albumNews} />
 
         {newFeats.length > 0 && (
           <div className="mb-3 space-y-1.5">

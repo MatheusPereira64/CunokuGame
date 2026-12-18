@@ -1,11 +1,11 @@
 import { isRewardUnlocked } from "@shared/matchFeats";
 import { loadFeats } from "./feats";
 
-export type CardBackId = "seigaiha" | "asanoha" | "shippo" | "sakura" | "kin" | "murasaki" | "kumo" | "natal";
-export type TableMatId = "tatami" | "urushi" | "night" | "washi" | "kin" | "kumo" | "natal";
+export type CardBackId = "seigaiha" | "asanoha" | "shippo" | "sakura" | "kin" | "murasaki" | "kumo" | "ryu" | "natal";
+export type TableMatId = "tatami" | "urushi" | "night" | "washi" | "kin" | "kumo" | "ryu" | "natal";
 
-export const CARD_BACKS: CardBackId[] = ["seigaiha", "asanoha", "shippo", "sakura", "kin", "murasaki", "kumo", "natal"];
-export const TABLE_MATS: TableMatId[] = ["tatami", "urushi", "night", "washi", "kin", "kumo", "natal"];
+export const CARD_BACKS: CardBackId[] = ["seigaiha", "asanoha", "shippo", "sakura", "kin", "murasaki", "kumo", "ryu", "natal"];
+export const TABLE_MATS: TableMatId[] = ["tatami", "urushi", "night", "washi", "kin", "kumo", "ryu", "natal"];
 
 /** Temas claros: tapete de papel washi e verso de sakura. */
 export const LIGHT_THEME = new Set<string>(["washi", "sakura"]);

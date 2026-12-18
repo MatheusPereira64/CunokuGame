@@ -20,6 +20,7 @@ import { VolumeControl } from "@/components/VolumeControl";
 import { TableThemeButton } from "@/components/TableThemePicker";
 import { SettingsButton } from "@/components/SettingsButton";
 import { WeeklyChallengesButton } from "@/components/WeeklyChallenges";
+import { BotAlbumButton } from "@/components/BotAlbum";
 import { HomeFeatures } from "@/components/HomeFeatures";
 import { RulesDialog } from "@/components/RulesDialog";
 import { InstallAppButton } from "@/components/InstallAppButton";
@@ -37,6 +38,7 @@ import { fetchRankMe, isRankLoggedIn } from "@/lib/rankAuth";
 import { APP_VERSION } from "@/lib/appVersion";
 import { loadStyleStats, nameMirrorBots } from "@/lib/playStyle";
 import { styleIsReady } from "@shared/botStyle";
+import { botPool } from "@shared/botRoster";
 import {
   clearServerBase,
   isLikelyLocalHost,
@@ -215,6 +217,7 @@ export default function Home() {
   const [botDifficulty, setBotDifficulty] = useState<MenuDifficulty>("medium");
   const [botCount, setBotCount] = useState<number>(2);
   const [botCountOpen, setBotCountOpen] = useState(false);
+  const christmasBot = botPool("easy").some((bot) => bot.rarity === "seasonal");
   const [botRules, setBotRules] = useState<RoomRules>(DEFAULT_RULES);
   const [botDifficultyOpen, setBotDifficultyOpen] = useState(false);
   // Novos estados para Create New Game
@@ -791,6 +794,11 @@ export default function Home() {
                         {t(`bots.rosterHint.${botDifficulty}`)}
                       </p>
                     )}
+                    {christmasBot && (botDifficulty === "easy" || botDifficulty === "medium" || botDifficulty === "hard") && (
+                      <p className="text-xs font-semibold text-red-700" data-testid="event-hint">
+                        ⛄ {t("bots.eventHint")}
+                      </p>
+                    )}
                     {botDifficulty === "mirror" && (
                       <p className="text-xs text-gray-600" data-testid="mirror-hint">
                         {styleIsReady(loadStyleStats()) ? t("bots.mirrorReady") : t("bots.mirrorLearning")}
@@ -901,6 +909,7 @@ export default function Home() {
             />
           </div>
 
+          <BotAlbumButton triggerClassName={pairBtnClass} iconClassName={pairIconClass} />
           <RulesDialog compact={isLandscapeMenu} />
         </div>
 

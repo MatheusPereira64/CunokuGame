@@ -49,5 +49,11 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
   await expect(page).not.toHaveURL(firstUrl);
   await expect(page.getByText(/Rodada 1\b/)).toBeVisible();
   await expect(endBar).toBeHidden();
+
+  // Os bots da partida que terminou entraram no álbum, uma vez só
+  await page.goto("/");
+  await dismissOverlays(page);
+  await page.getByRole("button", { name: "Álbum de bots" }).click();
+  await expect(page.getByRole("dialog").getByText(/Partidas: 1 · Vitórias suas: [01]$/)).toBeVisible();
   expect(errors).toEqual([]);
 });

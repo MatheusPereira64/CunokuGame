@@ -21,6 +21,10 @@ export const EMOTES = [
   // Exclusivos dos desafios da semana
   { id: "rocket", emoji: "🚀" },
   { id: "medal", emoji: "🏅" },
+  // Exclusivos do álbum de bots
+  { id: "dragon", emoji: "🐉" },
+  { id: "trophy", emoji: "🏆" },
+  { id: "snowman", emoji: "⛄" },
 ] as const;
 
 export type EmoteId = (typeof EMOTES)[number]["id"];
@@ -48,6 +52,9 @@ export const EMOTE_MOTION: Record<string, "bounce" | "wobble" | "pulse" | "shake
   grad: "bounce",
   rocket: "bounce",
   medal: "spin",
+  dragon: "shake",
+  trophy: "bounce",
+  snowman: "wobble",
   wind_effect: "spin",
 };
 

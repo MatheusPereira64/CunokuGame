@@ -104,6 +104,20 @@ const EXTRA_BACKS: Partial<Record<CardBackId, { bg: string; seal: string; ink: s
     size: 22,
     pattern: (ink) => <path d="M2 14 Q6 8 11 12 Q15 6 20 12" fill="none" stroke={ink} strokeWidth="1.2" opacity="0.4" strokeLinecap="round" />,
   },
+  // Ryu (dragão): vencer um bot lendário
+  ryu: {
+    bg: "#3b0d12",
+    seal: "#22070a",
+    ink: "#f5b942",
+    glyph: "龍",
+    size: 20,
+    pattern: (ink) => (
+      <g fill="none" stroke={ink} strokeWidth="1" opacity="0.42">
+        <path d="M0 10 A10 10 0 0 0 20 10 M-10 0 A10 10 0 0 0 10 0 M10 0 A10 10 0 0 0 30 0" />
+        <path d="M5 10 A5 5 0 0 0 15 10" />
+      </g>
+    ),
+  },
   // Natal: só em dezembro
   natal: {
     bg: "#7a1420",

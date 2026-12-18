@@ -5,7 +5,7 @@ import { didPlayerWin } from "./teams";
  * Conquistas de jogada, guardadas no aparelho: valem também offline e sem conta.
  * Cada uma libera um cosmético da mesa (verso, tapete ou emote exclusivo).
  */
-export const FEAT_IDS = ["win_zero", "cunoku_blind", "queens_3", "professor_class", "weekly_3", "weekly_10"] as const;
+export const FEAT_IDS = ["win_zero", "cunoku_blind", "queens_3", "professor_class", "weekly_3", "weekly_10", "legend_slayer", "full_album", "snow_day"] as const;
 export type FeatId = (typeof FEAT_IDS)[number];
 
 export type FeatReward = { type: "back" | "mat" | "emote"; id: string };
@@ -18,6 +18,10 @@ export const FEAT_REWARDS: Record<FeatId, FeatReward[]> = {
   // Desafios da semana completos no total (shared/weeklyChallenges.ts)
   weekly_3: [{ type: "back", id: "kumo" }, { type: "emote", id: "rocket" }],
   weekly_10: [{ type: "mat", id: "kumo" }, { type: "emote", id: "medal" }],
+  // Álbum de bots (shared/botCollection.ts)
+  legend_slayer: [{ type: "back", id: "ryu" }, { type: "emote", id: "dragon" }],
+  full_album: [{ type: "mat", id: "ryu" }, { type: "emote", id: "trophy" }],
+  snow_day: [{ type: "emote", id: "snowman" }],
 };
 
 /** Quantas Rainhas o jogador precisa usar numa partida para a conquista. */
@@ -72,6 +76,9 @@ export function evaluateFeats(args: {
     professor_class: args.vsProfessor,
     weekly_3: false,
     weekly_10: false,
+    legend_slayer: false,
+    full_album: false,
+    snow_day: false,
   };
   const have = new Set(args.already);
   return FEAT_IDS.filter((id) => earned[id] && !have.has(id));

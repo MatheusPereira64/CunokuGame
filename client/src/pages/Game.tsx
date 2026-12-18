@@ -13,6 +13,7 @@ import { BOT_CHAT_COOLDOWN_MS, pickBotLine } from "@shared/botChat";
 import { EMPTY_TALLY, evaluateFeats, tallyAction, type FeatId, type MatchTally } from "@shared/matchFeats";
 import { coachTip, type CoachTip } from "@shared/coach";
 import { addFeats, loadFeats } from "@/lib/feats";
+import { recordBotCollection } from "@/lib/botCollection";
 import { WIND_EFFECT_ID, type TableSignal } from "@shared/emotes";
 import { JOKER_REVEAL_MS, KING_REVEAL_MS, PEEK_REVEAL_MS, revealCards, type CardReveal } from "@shared/cardPowers";
 import { clearOwnPeeks, startOwnPeek } from "@/lib/ownPeeks";
@@ -242,25 +243,34 @@ export default function Game() {
   // Conquistas: avaliadas uma vez quando a partida termina; a revanche zera a contagem
   const [newFeats, setNewFeats] = useState<readonly FeatId[]>([]);
   const [weeklyDone, setWeeklyDone] = useState<readonly ChallengeId[]>([]);
+  const [albumNews, setAlbumNews] = useState<readonly string[]>([]);
   useEffect(() => {
     const state = gameStateRef.current;
     if (!state?.winnerId) {
       tallyRef.current = EMPTY_TALLY;
       setNewFeats([]);
       setWeeklyDone([]);
+      setAlbumNews([]);
       return;
     }
     if (isSpectator) return;
     const before = loadFeats();
-    // Desafios da semana: uma vez por partida (recarregar a página no fim não conta de novo);
+    // Desafios da semana e álbum de bots: uma vez por partida (recarregar a página no fim não conta de novo);
     // o tutorial não vale
     const matchKey = `${playerId}:${state.winnerId}:${state.players.map((p) => p.score).join(",")}`;
     if (!inTutorial) recordPlayStyleGame(matchKey);
-    const weekly = inTutorial || !markWeeklyRecorded(matchKey)
-      ? { completed: [], feats: [] }
-      : recordWeeklyMatch({ state, playerId, tally: tallyRef.current, vsBots: isOffline, difficulty: botDifficulty });
+    const counts = !inTutorial && markWeeklyRecorded(matchKey);
+    const weekly = counts
+      ? recordWeeklyMatch({ state, playerId, tally: tallyRef.current, vsBots: isOffline, difficulty: botDifficulty })
+      : { completed: [], feats: [] };
+    const album = counts ? recordBotCollection(state, playerId) : { firstWins: [], feats: [] };
     setWeeklyDone(weekly.completed);
-    const earned = [...evaluateFeats({ state, playerId, tally: tallyRef.current, vsProfessor, already: before }), ...weekly.feats];
+    setAlbumNews(album.firstWins);
+    const earned = [
+      ...evaluateFeats({ state, playerId, tally: tallyRef.current, vsProfessor, already: before }),
+      ...weekly.feats,
+      ...album.feats.filter((feat) => !before.includes(feat)),
+    ];
     if (earned.length === 0 && weekly.completed.length === 0) return;
     addFeats(earned);
     setNewFeats(earned);
@@ -417,7 +427,9 @@ export default function Game() {
     sessionStorage.setItem(key, "1");
     toast({
       title: t("bots.specialTitle", { name: specialBot.name }),
-      description: t("bots.specialBody", { rarity: t(`bots.rarity.${specialBot.rarity}`) }),
+      description: specialBot.month === undefined
+        ? t("bots.specialBody", { rarity: t(`bots.rarity.${specialBot.rarity}`) })
+        : t("bots.eventBody"),
       duration: 5000,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando o bot especial muda
@@ -863,6 +875,7 @@ export default function Game() {
       onProfessorTipDone={clearProfessorTip}
       newFeats={newFeats}
       weeklyDone={weeklyDone}
+      albumNews={albumNews}
     />
     </>
   );

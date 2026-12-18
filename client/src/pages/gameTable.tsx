@@ -650,6 +650,7 @@ export function ActiveTable(props: {
   newFeats: readonly FeatId[];
   /** Desafios da semana completados nesta partida */
   weeklyDone?: readonly ChallengeId[];
+  albumNews?: readonly string[];
   /** Partida do tutorial jogável: o balão guia as primeiras jogadas */
   tutorial?: boolean;
 }) {
@@ -747,6 +748,7 @@ export function ActiveTable(props: {
           dailyDay={gameState.dailyDay ?? undefined}
           newFeats={props.newFeats}
           weeklyDone={props.weeklyDone}
+          albumNews={props.albumNews}
           state={gameState}
         />
       ) : null}
