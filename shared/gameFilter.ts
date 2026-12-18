@@ -10,13 +10,15 @@ function hiddenCard(id: string): Card {
  * - seed nunca sai do servidor
  * - baralho sempre mascarado, inclusive no fim: no desafio diário a ordem vale para todos os jogadores do dia
  * - drawnCard com face só para quem está no turno; os outros recebem o verso
- * - até haver vencedor, só as cartas da própria mão marcadas em knownCards mantêm a face
+ * - até haver vencedor, a face de uma carta da própria mão só sai enquanto dura a espiada (7/8);
+ *   depois disso knownCards diz que ela já foi vista, mas quem precisa lembrar é o jogador
  *   (a habilidade 5/6 entrega a face por private_info)
  */
-export function filterGameStateForPlayer(state: GameState, playerId: string): GameState {
+export function filterGameStateForPlayer(state: GameState, playerId: string, now = Date.now()): GameState {
   const filteredState: GameState = structuredClone(state);
   delete filteredState.seed;
   delete filteredState.botSeen;
+  delete filteredState.peekUntil;
 
   filteredState.deck = filteredState.deck.map((_, i) => hiddenCard(`hidden-deck-${i}`));
 
@@ -34,7 +36,7 @@ export function filterGameStateForPlayer(state: GameState, playerId: string): Ga
   for (const player of filteredState.players) {
     const isMe = player.id === playerId;
     player.hand = player.hand.map((card, i) =>
-      isMe && player.knownCards[i.toString()] ? card : hiddenCard(card.id),
+      isMe && player.knownCards[i.toString()] && (state.peekUntil?.[card.id] ?? 0) > now ? card : hiddenCard(card.id),
     );
     if (!isMe) player.knownCards = {};
   }

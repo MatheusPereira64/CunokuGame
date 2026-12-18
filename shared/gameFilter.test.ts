@@ -58,14 +58,38 @@ describe("filterGameStateForPlayer", () => {
     expect(p2!.knownCards).toEqual({});
   });
 
-  it("na própria mão só mantém a face das cartas conhecidas", () => {
-    const { players } = filterGameStateForPlayer(baseState(), "p1");
+  it("na própria mão só manda a face da carta espiada, e só enquanto dura a espiada", () => {
+    const state = { ...baseState(), peekUntil: { "p1-known": 20_000 } };
+    const { players } = filterGameStateForPlayer(state, "p1", 19_999);
     const [known, unknown] = players[0]!.hand;
     expect(known).toMatchObject({ id: "p1-known", rank: "2", value: 2 });
     expect(known!.isHidden).toBeUndefined();
     expect(unknown!.id).toBe("p1-unknown");
     expectMasked(unknown!);
     expect(players[0]!.knownCards).toEqual({ "0": true });
+
+    // Acabou o tempo: a carta volta ao verso, mas continua marcada como já vista
+    const later = filterGameStateForPlayer(state, "p1", 20_000);
+    later.players[0]!.hand.forEach(expectMasked);
+    expect(later.players[0]!.knownCards).toEqual({ "0": true });
+  });
+
+  it("ninguém mais vê a espiada, nem sabe que ela está acontecendo", () => {
+    const state = { ...baseState(), peekUntil: { "p1-known": 20_000 } };
+    for (const viewer of ["p2", SPECTATOR_ID]) {
+      const seen = filterGameStateForPlayer(state, viewer, 1);
+      seen.players[0]!.hand.forEach(expectMasked);
+      expect(seen.peekUntil).toBeUndefined();
+    }
+  });
+
+  it("carta espiada que mudou de dono não aparece para o dono novo", () => {
+    const state = { ...baseState(), peekUntil: { "p1-known": 20_000 } };
+    const [p1, p2] = state.players;
+    [p1!.hand[0], p2!.hand[1]] = [p2!.hand[1]!, p1!.hand[0]!];
+    p1!.knownCards = {};
+    filterGameStateForPlayer(state, "p2", 1).players[1]!.hand.slice(1).forEach(expectMasked);
+    filterGameStateForPlayer(state, "p1", 1).players[0]!.hand.forEach(expectMasked);
   });
 
   it("mascara conteúdo, ordem e ids do baralho mantendo a quantidade", () => {

@@ -84,6 +84,8 @@ export interface GameState {
   declaredRound?: number | null;
   /** Bots: ids das cartas dos outros que cada bot já viu (nunca enviado aos clientes). */
   botSeen?: Record<string, string[]>;
+  /** Espiada na própria carta (7 e 8): até quando (epoch ms) o servidor manda a face, por id de carta. Nunca vai aos clientes. */
+  peekUntil?: Record<string, number>;
   /** Coringa: já revelou as cartas e falta decidir a troca forçada. */
   jokerRevealed?: boolean;
   /** Epoch ms: jogador offline tem até esse instante para voltar no turno dele */

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { GameLogic } from "./game";
 import type { Player, Card, GameState } from "@shared/schema";
+import { filterGameStateForPlayer } from "@shared/gameFilter";
 
 function makePlayer(id: string, name: string, overrides: Partial<Player> = {}): Player {
   return {
@@ -220,6 +221,11 @@ describe("GameLogic.handleAbility", () => {
     const result = GameLogic.handleAbility(state, "7", "p1", "p1", 0);
     expect(result.success).toBe(true);
     expect(player.knownCards["0"]).toBe(true);
+    // O servidor só manda a face durante os 20 s da espiada
+    const until = state.peekUntil![player.hand[0]!.id]!;
+    expect(until).toBeGreaterThan(Date.now() + 15_000);
+    expect(filterGameStateForPlayer(state, "p1", until - 1).players[0]!.hand[0]!.rank).toBe("K");
+    expect(filterGameStateForPlayer(state, "p1", until).players[0]!.hand[0]!.isHidden).toBe(true);
   });
 
   it("rejeita peek próprio com alvo inválido", () => {

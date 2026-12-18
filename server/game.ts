@@ -25,6 +25,7 @@ import {
   revealCards,
   withFreshId,
   type CardReveal,
+  PEEK_REVEAL_MS,
 } from "@shared/cardPowers";
 
 type AbilityResult = {
@@ -135,7 +136,7 @@ export class GameLogic {
   ): AbilityResult {
     const sourcePlayer = state.players.find(p => p.id === sourceId);
     if (!sourcePlayer) return { success: false, message: "Source player not found" };
-    if (rank === "7" || rank === "8") return this.peekOwnCard(sourcePlayer, sourceId, targetId, cardIdx);
+    if (rank === "7" || rank === "8") return this.peekOwnCard(state, sourcePlayer, sourceId, targetId, cardIdx);
     if (rank === "5" || rank === "6") return this.peekOpponentCard(state, sourceId, targetId, cardIdx);
     if (rank === "A" || rank === "2") return this.windOnOpponent(state, sourceId, targetId);
     if (rank === "3" || rank === "4") {
@@ -159,7 +160,7 @@ export class GameLogic {
     return { success: false, message: "No ability for this card" };
   }
 
-  private static peekOwnCard(sourcePlayer: Player, sourceId: string, targetId?: string, cardIdx?: number): AbilityResult {
+  private static peekOwnCard(state: GameState, sourcePlayer: Player, sourceId: string, targetId?: string, cardIdx?: number): AbilityResult {
     if (!targetId || targetId !== sourceId || cardIdx === undefined) {
       return { success: false, message: "Invalid target for peek own card" };
     }
@@ -168,6 +169,9 @@ export class GameLogic {
     }
     sourcePlayer.knownCards[cardIdx.toString()] = true;
     const card = sourcePlayer.hand[cardIdx];
+    const now = Date.now();
+    const active = Object.entries(state.peekUntil ?? {}).filter(([, until]) => until > now);
+    state.peekUntil = { ...Object.fromEntries(active), [card.id]: now + PEEK_REVEAL_MS };
     return { success: true, message: `You peeked at your card: ${card.rank} of ${card.suit}` };
   }
 
