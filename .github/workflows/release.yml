@@ -80,6 +80,7 @@ jobs:
         env:
           NODE_ENV: production
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Sync Capacitor Android
         run: node node_modules/@capacitor/cli/bin/capacitor sync android
@@ -132,6 +133,7 @@ jobs:
         env:
           NODE_ENV: production
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Sync Capacitor iOS
         run: node node_modules/@capacitor/cli/bin/capacitor sync ios

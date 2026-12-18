@@ -48,6 +48,9 @@ jobs:
 
       - name: Build frontend
         run: npm run build:cf
+        env:
+          # Mapas do código para o Sentry (opcional): só este passo recebe o token
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Resolve Cloudflare credentials
         id: cf

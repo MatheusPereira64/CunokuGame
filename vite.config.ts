@@ -2,6 +2,28 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
 import { VitePWA } from "vite-plugin-pwa";
+import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
+
+/**
+ * Mapas do código para o Sentry mostrar o arquivo e a linha de verdade em vez do código minificado.
+ * Só com SENTRY_AUTH_TOKEN (nos workflows): o plugin gera os mapas, envia e não os deixa no build,
+ * senão o código-fonte ficaria público no site e nos aplicativos.
+ */
+function sentrySourceMaps() {
+  const authToken = process.env.SENTRY_AUTH_TOKEN;
+  if (!authToken) return [];
+  return sentryVitePlugin({
+    org: "mp-software-and-technology",
+    project: "cunoku-frontend",
+    authToken,
+    telemetry: false,
+    sourcemaps: { delete: true },
+    // A versão já vai em cada erro (errorReporting.ts); os mapas são achados pelo id de cada arquivo
+    release: { create: false, finalize: false, inject: false },
+    // Sentry fora do ar ou token vencido não pode impedir um deploy: só avisa no GitHub
+    errorHandler: (err) => console.warn(`::warning::Mapas do código não enviados ao Sentry: ${err.message}`),
+  });
+}
 
 export default defineConfig({
   plugins: [
@@ -37,6 +59,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // O mapa do service worker não passa pelo plugin do Sentry e ficaria público
+        sourcemap: false,
         // Precache do build; ícones públicos entram via includeAssets
         // A página (html) fica fora do precache: guardada, ela abriria a versão antiga até o SW se atualizar
         globPatterns: ["**/*.{js,css,svg,woff2,png}"],
@@ -95,6 +119,8 @@ export default defineConfig({
         suppressWarnings: true,
       },
     }),
+    // Por último: precisa ver os arquivos já prontos
+    sentrySourceMaps(),
   ],
   resolve: {
     alias: {
