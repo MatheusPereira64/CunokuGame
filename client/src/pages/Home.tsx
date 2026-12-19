@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { DEFAULT_RULES, newTournament, type RoomRules } from "@shared/roomRules";
 import { RoomRulesPanel } from "@/components/game/RoomRulesPanel";
-import { FriendsDialog } from "@/components/FriendsDialog";
 import { createTutorialGame } from "@/utils/tutorialGame";
 import { OfflineNotice } from "@/components/OfflineNotice";
 import { useLocation } from "wouter";
@@ -9,33 +8,26 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/Button";
 import { useCreateRoom, useJoinRoom, fetchLanInfo } from "@/hooks/use-rooms";
 import { useToast } from "@/hooks/use-toast";
-import { Spade, Heart, Club, Diamond, ArrowRight, Gamepad2, Users, Bot, Languages, Wifi, Cloud, ArrowLeft, ArrowUp, Eye } from "lucide-react";
+import { Spade, Heart, Club, Diamond, ArrowRight, Gamepad2, Users, Bot, Languages, Wifi, Cloud, ArrowLeft, Eye } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createOfflineGame } from "@/utils/localGame";
 import { audioManager } from "@/utils/audioManager";
-import { VolumeControl } from "@/components/VolumeControl";
-import { TableThemeButton } from "@/components/TableThemePicker";
-import { SettingsButton } from "@/components/SettingsButton";
-import { WeeklyChallengesButton } from "@/components/WeeklyChallenges";
-import { BotAlbumButton } from "@/components/BotAlbum";
 import { HomeFeatures } from "@/components/HomeFeatures";
 import { RulesDialog } from "@/components/RulesDialog";
-import { InstallAppButton } from "@/components/InstallAppButton";
 import { AppInviteDialog } from "@/components/AppInviteDialog";
-import { ProfileDialog } from "@/components/ProfileDialog";
-import { HistoryDialog } from "@/components/HistoryDialog";
+import { HomeSettingsDialog } from "@/components/home/HomeSettingsDialog";
+import { HomeTabBar } from "@/components/home/HomeTabBar";
+import { CollectionPage, ProfilePage, SocialPage } from "@/components/home/HomePages";
+import { useHomeTab } from "@/hooks/use-home-tab";
 import { DailyChallengeDialog } from "@/components/DailyChallengeDialog";
-import { LeagueDialog } from "@/components/LeagueDialog";
-import { LeaderboardDialog } from "@/components/LeaderboardDialog";
 import { useI18n, type Language } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait, unlockOrientation } from "@/hooks/use-landscape";
 import { cn, fit } from "@/lib/utils";
 import { loadProfile, saveProfile } from "@/lib/playerProfile";
 import { fetchRankMe, isRankLoggedIn } from "@/lib/rankAuth";
-import { APP_VERSION } from "@/lib/appVersion";
 import { loadStyleStats, nameMirrorBots } from "@/lib/playStyle";
 import { styleIsReady } from "@shared/botStyle";
 import { botPool } from "@shared/botRoster";
@@ -229,6 +221,7 @@ export default function Home() {
   const [hostAddress, setHostAddress] = useState("");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [showNameHint, setShowNameHint] = useState(false);
+  const [tab, setTab] = useHomeTab();
 
   useEffect(() => {
     if (!isRankLoggedIn()) return;
@@ -312,7 +305,9 @@ export default function Home() {
       className={cn(
         "flex justify-center relative",
         // Deitado em tela baixa o menu não cabe inteiro: rola em vez de ficar cortado sob a barra do topo
-        fit(isLandscapeMenu, "h-[100dvh] min-h-0 items-start overflow-x-hidden overflow-y-auto p-2 pt-12 pb-2", "min-h-[100dvh] items-center overflow-hidden px-4 pt-20 pb-8 max-sm:pt-28")
+        fit(isLandscapeMenu, "h-[100dvh] min-h-0 items-start overflow-x-hidden overflow-y-auto p-2 pt-12 pb-14", "min-h-[100dvh] items-center overflow-hidden px-4 pt-16 pb-24 sm:pt-20 sm:pb-28"),
+        // As outras abas são listas: começam no topo em vez de centralizadas
+        tab !== "play" && "items-start"
       )}
     >
       <div
@@ -333,17 +328,12 @@ export default function Home() {
           <SelectTrigger
             className={cn(
               "shrink-0 bg-white/90 text-indigo-900 border-indigo-200 hover:bg-white shadow-md",
-              fit(isLandscapeMenu, "w-[118px] h-8 text-xs", "h-10 w-[140px] max-[440px]:w-auto max-[440px]:gap-1 max-[440px]:px-2.5")
+              fit(isLandscapeMenu, "w-[118px] h-8 text-xs", "h-10 w-[140px]")
             )}
             aria-label={t(`lang.${language}`)}
           >
-            <Languages className={cn("mr-2 max-[440px]:mr-0", fit(isLandscapeMenu, "h-3.5 w-3.5", "h-4 w-4"))} />
-            <span className={cn(fit(isLandscapeMenu, "", "max-[440px]:!hidden"))}>
-              <SelectValue />
-            </span>
-            {!isLandscapeMenu && (
-              <span className="!hidden max-[440px]:!inline font-semibold uppercase">{language}</span>
-            )}
+            <Languages className={cn("mr-2", fit(isLandscapeMenu, "h-3.5 w-3.5", "h-4 w-4"))} />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" className="z-[100] bg-white" sideOffset={5}>
             <SelectItem value="pt">{t("lang.pt")}</SelectItem>
@@ -352,58 +342,9 @@ export default function Home() {
           </SelectContent>
         </Select>
 
-      {/* No celular em pé os botões não cabem numa linha: viram duas, alinhadas à direita.
-          A do perfil fica embaixo para a dica do nome não cobrir os outros botões */}
-      <div
-        className={cn(
-          "flex shrink-0 items-center justify-end",
-          fit(isLandscapeMenu, "gap-1.5", "gap-2 max-sm:flex-col-reverse max-sm:items-end")
-        )}
-      >
-        <div className={cn("flex shrink-0 items-center [&_button]:shrink-0", fit(isLandscapeMenu, "gap-1.5", "gap-2 max-[359px]:gap-1"))}>
-          <InstallAppButton compact={isLandscapeMenu} />
-          <AppInviteDialog />
-          <HistoryDialog compact={isLandscapeMenu} />
-          <FriendsDialog compact={isLandscapeMenu} />
-          <LeaderboardDialog compact={isLandscapeMenu} />
-          <div className="relative shrink-0">
-            {showNameHint && (
-              <div
-                className={cn(
-                  "absolute left-1/2 top-full z-30 mt-2 -translate-x-1/2 flex flex-col items-center pointer-events-none w-36",
-                  // Perfil encostado na borda direita: a dica centralizada sairia da tela
-                  !isLandscapeMenu && "max-sm:left-auto max-sm:right-0 max-sm:translate-x-0 max-sm:items-end"
-                )}
-              >
-                <ArrowUp className={cn("h-7 w-7 text-amber-500 animate-bounce drop-shadow", !isLandscapeMenu && "max-sm:mr-1.5")} />
-                <span className="mt-1 rounded-lg bg-amber-500 px-2 py-1 text-center text-xs font-semibold text-amber-950 shadow-md">
-                  {t("queue.nameHint")}
-                </span>
-              </div>
-            )}
-            <ProfileDialog
-              compact={isLandscapeMenu}
-              highlight={showNameHint}
-              onSaved={(p) => {
-                if (p.displayName) setName(p.displayName);
-                if (p.displayName.trim()) setShowNameHint(false);
-              }}
-            />
-          </div>
-        </div>
-        <div
-          className={cn(
-            "flex shrink-0 items-center [&_button]:shrink-0 [&_button]:bg-white/90 [&_button]:text-indigo-900 [&_button]:border [&_button]:border-indigo-200 [&_button]:hover:bg-white [&_button]:shadow-md",
-            fit(isLandscapeMenu, "gap-1.5 [&_button]:h-8 [&_button]:w-8 [&_button]:p-0", "gap-2 max-[359px]:gap-1")
-          )}
-        >
-          <VolumeControl />
-          <TableThemeButton />
-          <WeeklyChallengesButton />
-          <SettingsButton />
-        </div>
+        <HomeSettingsDialog compact={isLandscapeMenu} />
       </div>
-      </div>
+      <AppInviteDialog />
 
       {/* Decorative Background Elements */}
       {!isLandscapeMenu && (
@@ -415,6 +356,19 @@ export default function Home() {
         </div>
       )}
 
+      {tab === "social" && <SocialPage compact={isLandscapeMenu} />}
+      {tab === "collection" && <CollectionPage compact={isLandscapeMenu} />}
+      {tab === "profile" && (
+        <ProfilePage
+          compact={isLandscapeMenu}
+          highlight={showNameHint}
+          onSaved={(p) => {
+            if (p.displayName) setName(p.displayName);
+            if (p.displayName.trim()) setShowNameHint(false);
+          }}
+        />
+      )}
+      {tab === "play" && (
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -913,15 +867,8 @@ export default function Home() {
               triggerClassName={pairBtnClass}
               iconClassName={pairIconClass}
             />
-            <LeagueDialog
-              compact={isLandscapeMenu}
-              triggerClassName={pairBtnClass}
-              iconClassName={pairIconClass}
-            />
+            <RulesDialog compact={isLandscapeMenu} triggerClassName={pairBtnClass} iconClassName={pairIconClass} />
           </div>
-
-          <BotAlbumButton triggerClassName={pairBtnClass} iconClassName={pairIconClass} />
-          <RulesDialog compact={isLandscapeMenu} />
         </div>
 
         {!isLandscapeMenu && (
@@ -930,17 +877,8 @@ export default function Home() {
           </div>
         )}
       </motion.div>
-      {isLandscapeMenu && (
-        <p className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-gray-400 pointer-events-none [@media(max-height:339px)]:hidden">
-          {t("menu.copyright")}
-        </p>
       )}
-      <p
-        className="absolute bottom-1.5 left-2 text-[9px] leading-none text-stone-400/70 font-mono tracking-wide pointer-events-none select-none"
-        aria-label={`versão ${APP_VERSION}`}
-      >
-        v{APP_VERSION}
-      </p>
+      <HomeTabBar tab={tab} onChange={setTab} compact={isLandscapeMenu} nameHint={showNameHint} />
     </div>
   );
 }
