@@ -11,9 +11,11 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /**
- * Botão / banner para instalar o Cunoku na tela inicial do celular (PWA).
+ * Instalação do Cunoku na tela inicial do celular (PWA).
+ * Android/Chrome: só existe quando o navegador oferece instalação.
+ * iOS: o Safari não avisa, então fica sempre disponível com a dica de como instalar.
  */
-export function InstallAppButton({ className, compact }: { className?: string; compact?: boolean }) {
+export function useInstallPrompt() {
   const { t } = useI18n();
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
@@ -52,9 +54,7 @@ export function InstallAppButton({ className, compact }: { className?: string; c
     };
   }, []);
 
-  if (installed) return null;
-
-  const handleInstall = async () => {
+  const install = async () => {
     if (deferred) {
       await deferred.prompt();
       const choice = await deferred.userChoice;
@@ -64,15 +64,17 @@ export function InstallAppButton({ className, compact }: { className?: string; c
       setDeferred(null);
       return;
     }
-    if (iosHint) {
-      setIosHint(true);
-      alert(t("install.iosHint"));
-    }
+    if (iosHint) alert(t("install.iosHint"));
   };
 
-  // Android/Chrome: só mostra quando o browser oferece instalação
-  // iOS: mostra dica permanente (Safari não dispara beforeinstallprompt)
-  if (!deferred && !iosHint) return null;
+  return { available: !installed && (deferred !== null || iosHint), install };
+}
+
+/** Botão para instalar o Cunoku na tela inicial do celular (PWA). */
+export function InstallAppButton({ className, compact }: { className?: string; compact?: boolean }) {
+  const { t } = useI18n();
+  const { available, install } = useInstallPrompt();
+  if (!available) return null;
 
   return (
     <Button
@@ -84,7 +86,7 @@ export function InstallAppButton({ className, compact }: { className?: string; c
         compact ? "h-8 text-xs px-2 max-lg:w-8 max-lg:px-0" : "h-10 px-3 text-sm max-lg:w-10 max-lg:px-0",
         className
       )}
-      onClick={handleInstall}
+      onClick={() => void install()}
       aria-label={t("install.addToHome")}
     >
       <Download className={cn(compact ? "w-3.5 h-3.5 mr-1" : "w-4 h-4 mr-2", "max-lg:mr-0")} />

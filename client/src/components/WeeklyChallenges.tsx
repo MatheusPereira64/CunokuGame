@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CalendarCheck, Check } from "lucide-react";
 import { challengesForWeek, CHALLENGE_TARGETS, WEEKLY_FEATS, type ChallengeId } from "@shared/weeklyChallenges";
 import { FEAT_REWARDS } from "@shared/matchFeats";
@@ -56,14 +57,16 @@ export function WeeklyChallenges({ showTitle = true }: { showTitle?: boolean }) 
 }
 
 /** Atalho com ícone próprio para ver os desafios da semana sem sair da mesa. */
-export function WeeklyChallengesButton() {
+export function WeeklyChallengesButton({ trigger }: { trigger?: ReactNode } = {}) {
   const { t } = useI18n();
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={t("weekly.title")}>
-          <CalendarCheck className="h-5 w-5" />
-        </Button>
+        {trigger ?? (
+          <Button variant="ghost" size="icon" className="relative" aria-label={t("weekly.title")}>
+            <CalendarCheck className="h-5 w-5" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl p-4 sm:max-w-sm">
         <DialogHeader>

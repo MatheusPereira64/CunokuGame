@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -61,6 +61,7 @@ interface ProfileDialogProps {
   compact?: boolean;
   highlight?: boolean;
   onSaved?: (profile: PlayerProfile) => void;
+  trigger?: ReactNode;
 }
 
 const AUTH_ERRORS: Record<string, string> = {
@@ -77,7 +78,7 @@ function authErrorKey(code: string) {
   return AUTH_ERRORS[code] ?? "rank.error.generic";
 }
 
-export function ProfileDialog({ compact = false, highlight = false, onSaved }: ProfileDialogProps) {
+export function ProfileDialog({ compact = false, highlight = false, onSaved, trigger }: ProfileDialogProps) {
   const { t } = useI18n();
   const isPortrait = useIsPortrait();
   const isCompactGame = useIsCompactGame();
@@ -311,18 +312,20 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved }: P
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn(
-            "bg-white/90 text-indigo-900 border border-indigo-200 hover:bg-white shadow-md",
-            isLandscapeMenu && "h-8 w-8",
-            highlight && "ring-4 ring-amber-400 ring-offset-2 animate-pulse",
-          )}
-          aria-label={t("profile.title")}
-        >
-          <UserRound className={cn(fit(isLandscapeMenu, "h-4 w-4", "h-5 w-5"))} />
-        </Button>
+        {trigger ?? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn(
+              "bg-white/90 text-indigo-900 border border-indigo-200 hover:bg-white shadow-md",
+              isLandscapeMenu && "h-8 w-8",
+              highlight && "ring-4 ring-amber-400 ring-offset-2 animate-pulse",
+            )}
+            aria-label={t("profile.title")}
+          >
+            <UserRound className={cn(fit(isLandscapeMenu, "h-4 w-4", "h-5 w-5"))} />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent
         className={cn(

@@ -31,14 +31,16 @@ function Option({ id, title, hint, checked, onChange }: { id: string; title: str
 }
 
 /** Modo daltônico e menos movimento; o leitor de tela já recebe os avisos da mesa sem ligar nada. */
-export function AccessibilityOptions() {
+export function AccessibilityOptions({ showTitle = true }: { showTitle?: boolean } = {}) {
   const { t } = useI18n();
   const a11y = useA11y();
   return (
     <div className="space-y-1.5">
-      <Label className="flex items-center gap-1.5">
-        <Accessibility className="h-4 w-4" aria-hidden="true" /> {t("a11y.title")}
-      </Label>
+      {showTitle && (
+        <Label className="flex items-center gap-1.5">
+          <Accessibility className="h-4 w-4" aria-hidden="true" /> {t("a11y.title")}
+        </Label>
+      )}
       <Option
         id="a11y-colorblind"
         title={t("a11y.colorblind")}

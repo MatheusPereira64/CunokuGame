@@ -164,14 +164,16 @@ function rewardLabel(reward: FeatReward, t: (key: string) => string) {
 }
 
 /** Atalho de pincel para trocar verso e tapete sem sair da mesa. */
-export function TableThemeButton() {
+export function TableThemeButton({ trigger }: { trigger?: ReactNode } = {}) {
   const { t } = useI18n();
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={t("theme.title")}>
-          <Paintbrush className="h-5 w-5" />
-        </Button>
+        {trigger ?? (
+          <Button variant="ghost" size="icon" className="relative" aria-label={t("theme.title")}>
+            <Paintbrush className="h-5 w-5" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BookUser, Check, HelpCircle } from "lucide-react";
 import { BOT_ROSTER, isBotInSeason, type BotProfile, type BotRarity } from "@shared/botRoster";
 import { ALBUM_BOTS, beatenCount, type BotRecord } from "@shared/botCollection";
@@ -97,15 +97,17 @@ export function BotAlbum() {
 }
 
 /** Botão do menu inicial que abre o álbum. */
-export function BotAlbumButton({ triggerClassName, iconClassName }: { triggerClassName?: string; iconClassName?: string }) {
+export function BotAlbumButton({ triggerClassName, iconClassName, trigger }: { triggerClassName?: string; iconClassName?: string; trigger?: ReactNode }) {
   const { t } = useI18n();
   const collection = useBotCollection();
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="secondary" size="lg" className={triggerClassName}>
-          <BookUser className={iconClassName} aria-hidden="true" /> {t("album.title")}
-        </Button>
+        {trigger ?? (
+          <Button variant="secondary" size="lg" className={triggerClassName}>
+            <BookUser className={iconClassName} aria-hidden="true" /> {t("album.title")}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl p-4 sm:max-w-md">
         <DialogHeader>

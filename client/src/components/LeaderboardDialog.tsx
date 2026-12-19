@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -77,9 +77,10 @@ function buildDevMockLeaderboard(): { entries: LeaderboardEntry[]; me: PublicRan
 
 interface LeaderboardDialogProps {
   compact?: boolean;
+  trigger?: ReactNode;
 }
 
-export function LeaderboardDialog({ compact = false }: LeaderboardDialogProps) {
+export function LeaderboardDialog({ compact = false, trigger }: LeaderboardDialogProps) {
   const { t } = useI18n();
   const isPortrait = useIsPortrait();
   const isCompactGame = useIsCompactGame();
@@ -131,17 +132,19 @@ export function LeaderboardDialog({ compact = false }: LeaderboardDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn(
-            "bg-white/90 text-indigo-900 border border-indigo-200 hover:bg-white shadow-md",
-            isLandscapeMenu && "h-8 w-8",
-          )}
-          aria-label={t("rank.leaderboard")}
-        >
-          <Trophy className={cn(isLandscapeMenu ? "h-4 w-4" : "h-5 w-5")} />
-        </Button>
+        {trigger ?? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn(
+              "bg-white/90 text-indigo-900 border border-indigo-200 hover:bg-white shadow-md",
+              isLandscapeMenu && "h-8 w-8",
+            )}
+            aria-label={t("rank.leaderboard")}
+          >
+            <Trophy className={cn(isLandscapeMenu ? "h-4 w-4" : "h-5 w-5")} />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent
         className={cn(

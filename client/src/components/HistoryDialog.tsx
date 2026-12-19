@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { History, Trophy } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/Button";
@@ -46,7 +46,7 @@ function MatchRow({ entry }: { entry: MatchHistoryEntry }) {
 }
 
 /** Últimas partidas jogadas neste aparelho: resultado, adversários e quem declarou Cunoku. */
-export function HistoryDialog({ compact = false }: { compact?: boolean }) {
+export function HistoryDialog({ compact = false, trigger }: { compact?: boolean; trigger?: ReactNode }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const history = useMatchHistory();
@@ -55,14 +55,16 @@ export function HistoryDialog({ compact = false }: { compact?: boolean }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn("bg-white/90 text-indigo-900 border border-indigo-200 hover:bg-white shadow-md", compact && "h-8 w-8")}
-          aria-label={t("history.title")}
-        >
-          <History className={cn(compact ? "h-4 w-4" : "h-5 w-5")} />
-        </Button>
+        {trigger ?? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn("bg-white/90 text-indigo-900 border border-indigo-200 hover:bg-white shadow-md", compact && "h-8 w-8")}
+            aria-label={t("history.title")}
+          >
+            <History className={cn(compact ? "h-4 w-4" : "h-5 w-5")} />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className={cn("flex max-h-[90dvh] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl sm:max-w-md", compact && "max-h-[94dvh] w-[min(96vw,30rem)] gap-2 p-3")}>
         <DialogHeader className={cn(compact && "space-y-0.5 pr-6 text-left")}>

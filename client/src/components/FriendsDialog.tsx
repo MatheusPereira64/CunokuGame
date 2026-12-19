@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Check, LogIn, UserPlus, Users, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -214,7 +214,7 @@ function WeekTab() {
 }
 
 /** Amigos da conta do ranking: pedidos, quem está online (e em que sala) e o ranking da semana entre vocês. */
-export function FriendsDialog({ compact = false }: { compact?: boolean }) {
+export function FriendsDialog({ compact = false, trigger }: { compact?: boolean; trigger?: ReactNode }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"friends" | "week" | "club">("friends");
@@ -247,19 +247,21 @@ export function FriendsDialog({ compact = false }: { compact?: boolean }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn("relative border border-indigo-200 bg-white/90 text-indigo-900 shadow-md hover:bg-white", compact && "h-8 w-8")}
-          aria-label={t("friendsAcc.title")}
-        >
-          <Users className={cn(compact ? "h-4 w-4" : "h-5 w-5")} />
-          {pending > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-              {pending}
-            </span>
-          )}
-        </Button>
+        {trigger ?? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn("relative border border-indigo-200 bg-white/90 text-indigo-900 shadow-md hover:bg-white", compact && "h-8 w-8")}
+            aria-label={t("friendsAcc.title")}
+          >
+            <Users className={cn(compact ? "h-4 w-4" : "h-5 w-5")} />
+            {pending > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                {pending}
+              </span>
+            )}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className={cn("flex max-h-[90dvh] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl sm:max-w-md", compact && "max-h-[94dvh] w-[min(96vw,30rem)] gap-2 p-3")}>
         <DialogHeader className={cn(compact && "space-y-0.5 pr-6 text-left")}>
