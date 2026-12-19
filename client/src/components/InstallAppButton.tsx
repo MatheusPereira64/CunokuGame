@@ -81,14 +81,14 @@ export function InstallAppButton({ className, compact }: { className?: string; c
       size={compact ? "sm" : "md"}
       className={cn(
         "shrink-0 whitespace-nowrap border-indigo-300 text-indigo-900 bg-white/90 hover:bg-white shadow-md",
-        compact ? "h-8 text-xs px-2" : "h-10 px-3 text-sm max-[440px]:w-10 max-[440px]:px-0",
+        compact ? "h-8 text-xs px-2 max-lg:w-8 max-lg:px-0" : "h-10 px-3 text-sm max-lg:w-10 max-lg:px-0",
         className
       )}
       onClick={handleInstall}
       aria-label={t("install.addToHome")}
     >
-      <Download className={cn(compact ? "w-3.5 h-3.5 mr-1" : "w-4 h-4 mr-2 max-[440px]:mr-0")} />
-      <span className={cn(!compact && "max-[440px]:hidden")}>{t("install.addToHome")}</span>
+      <Download className={cn(compact ? "w-3.5 h-3.5 mr-1" : "w-4 h-4 mr-2", "max-lg:mr-0")} />
+      <span className="max-lg:hidden">{t("install.addToHome")}</span>
     </Button>
   );
 }

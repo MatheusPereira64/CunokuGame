@@ -188,7 +188,7 @@ export default function Home() {
   const isLandscapeMenu = isCompactGame && !isPortrait;
   const menuBtnClass = cn(
     "w-full",
-    fit(isLandscapeMenu, "text-sm py-3 h-auto min-h-0", "text-lg py-6 h-auto sm:text-xl sm:py-8")
+    fit(isLandscapeMenu, "text-sm px-3 py-3 h-auto min-h-0", "text-lg py-6 h-auto sm:text-xl sm:py-8")
   );
   const menuIconClass = cn(fit(isLandscapeMenu, "mr-2 w-4 h-4", "mr-3 w-5 h-5 sm:w-6 sm:h-6"));
   /** Dialog encaixa em tela baixa (celular deitado) sem cortar o botão de ação */
@@ -310,14 +310,15 @@ export default function Home() {
   return (
     <div
       className={cn(
-        "flex items-center justify-center relative overflow-hidden",
-        fit(isLandscapeMenu, "h-[100dvh] min-h-0 p-2 pt-10 pb-2", "min-h-[100dvh] px-4 pt-20 pb-8")
+        "flex justify-center relative",
+        // Deitado em tela baixa o menu não cabe inteiro: rola em vez de ficar cortado sob a barra do topo
+        fit(isLandscapeMenu, "h-[100dvh] min-h-0 items-start overflow-x-hidden overflow-y-auto p-2 pt-12 pb-2", "min-h-[100dvh] items-center overflow-hidden px-4 pt-20 pb-8 max-sm:pt-28")
       )}
     >
       <div
         className={cn(
-          "absolute inset-x-0 top-0 z-20 flex items-center justify-between",
-          fit(isLandscapeMenu, "gap-1.5 p-2", "gap-2 p-3 sm:p-4")
+          "absolute inset-x-0 top-0 z-20 flex items-start justify-between",
+          fit(isLandscapeMenu, "gap-1.5 p-2", "gap-2 p-3 sm:p-4 max-[359px]:gap-1 max-[359px]:p-2")
         )}
       >
         <Select
@@ -351,39 +352,49 @@ export default function Home() {
           </SelectContent>
         </Select>
 
+      {/* No celular em pé os botões não cabem numa linha: viram duas, alinhadas à direita.
+          A do perfil fica embaixo para a dica do nome não cobrir os outros botões */}
       <div
         className={cn(
-          "flex min-w-0 items-center justify-end",
-          fit(isLandscapeMenu, "gap-1.5", "gap-2 max-[440px]:gap-1.5")
+          "flex shrink-0 items-center justify-end",
+          fit(isLandscapeMenu, "gap-1.5", "gap-2 max-sm:flex-col-reverse max-sm:items-end")
         )}
       >
-        <InstallAppButton compact={isLandscapeMenu} />
-        <AppInviteDialog />
-        <HistoryDialog compact={isLandscapeMenu} />
-        <FriendsDialog compact={isLandscapeMenu} />
-        <LeaderboardDialog compact={isLandscapeMenu} />
-        <div className="relative shrink-0">
-          {showNameHint && (
-            <div className="absolute left-1/2 top-full z-30 mt-2 -translate-x-1/2 flex flex-col items-center pointer-events-none w-36">
-              <ArrowUp className="h-7 w-7 text-amber-500 animate-bounce drop-shadow" />
-              <span className="mt-1 rounded-lg bg-amber-500 px-2 py-1 text-center text-xs font-semibold text-amber-950 shadow-md">
-                {t("queue.nameHint")}
-              </span>
-            </div>
-          )}
-          <ProfileDialog
-            compact={isLandscapeMenu}
-            highlight={showNameHint}
-            onSaved={(p) => {
-              if (p.displayName) setName(p.displayName);
-              if (p.displayName.trim()) setShowNameHint(false);
-            }}
-          />
+        <div className={cn("flex shrink-0 items-center [&_button]:shrink-0", fit(isLandscapeMenu, "gap-1.5", "gap-2 max-[359px]:gap-1"))}>
+          <InstallAppButton compact={isLandscapeMenu} />
+          <AppInviteDialog />
+          <HistoryDialog compact={isLandscapeMenu} />
+          <FriendsDialog compact={isLandscapeMenu} />
+          <LeaderboardDialog compact={isLandscapeMenu} />
+          <div className="relative shrink-0">
+            {showNameHint && (
+              <div
+                className={cn(
+                  "absolute left-1/2 top-full z-30 mt-2 -translate-x-1/2 flex flex-col items-center pointer-events-none w-36",
+                  // Perfil encostado na borda direita: a dica centralizada sairia da tela
+                  !isLandscapeMenu && "max-sm:left-auto max-sm:right-0 max-sm:translate-x-0 max-sm:items-end"
+                )}
+              >
+                <ArrowUp className={cn("h-7 w-7 text-amber-500 animate-bounce drop-shadow", !isLandscapeMenu && "max-sm:mr-1.5")} />
+                <span className="mt-1 rounded-lg bg-amber-500 px-2 py-1 text-center text-xs font-semibold text-amber-950 shadow-md">
+                  {t("queue.nameHint")}
+                </span>
+              </div>
+            )}
+            <ProfileDialog
+              compact={isLandscapeMenu}
+              highlight={showNameHint}
+              onSaved={(p) => {
+                if (p.displayName) setName(p.displayName);
+                if (p.displayName.trim()) setShowNameHint(false);
+              }}
+            />
+          </div>
         </div>
         <div
           className={cn(
-            "flex shrink-0 items-center [&_button]:bg-white/90 [&_button]:text-indigo-900 [&_button]:border-indigo-200 [&_button]:hover:bg-white [&_button]:shadow-md",
-            fit(isLandscapeMenu, "gap-1.5 [&_button]:h-8 [&_button]:w-8 [&_button]:p-0", "gap-2 max-[400px]:gap-1.5")
+            "flex shrink-0 items-center [&_button]:shrink-0 [&_button]:bg-white/90 [&_button]:text-indigo-900 [&_button]:border [&_button]:border-indigo-200 [&_button]:hover:bg-white [&_button]:shadow-md",
+            fit(isLandscapeMenu, "gap-1.5 [&_button]:h-8 [&_button]:w-8 [&_button]:p-0", "gap-2 max-[359px]:gap-1")
           )}
         >
           <VolumeControl />
@@ -409,7 +420,7 @@ export default function Home() {
         animate={{ opacity: 1, y: 0 }}
         className={cn(
           "w-full relative z-10",
-          fit(isLandscapeMenu, "max-w-3xl flex flex-row items-center gap-5 px-1", "max-w-md")
+          fit(isLandscapeMenu, "my-auto max-w-3xl flex flex-row items-center gap-5 px-1", "max-w-md")
         )}
       >
         <div className={cn("text-center", fit(isLandscapeMenu, "mb-0 shrink-0 text-left w-[38%] max-w-[14rem]", "mb-8 sm:mb-12"))}>
@@ -920,7 +931,7 @@ export default function Home() {
         )}
       </motion.div>
       {isLandscapeMenu && (
-        <p className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-gray-400 pointer-events-none">
+        <p className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-gray-400 pointer-events-none [@media(max-height:339px)]:hidden">
           {t("menu.copyright")}
         </p>
       )}
