@@ -48,6 +48,21 @@ app.use((req, res, next) => {
   next();
 });
 
+/** Apaga as mesas online antigas ao subir e uma vez por dia. No Cloudflare quem faz isso é o cron do Worker. */
+function scheduleRoomCleanup(db: unknown) {
+  const run = async () => {
+    try {
+      const { purgeOldRooms } = await import("@shared/roomRetention");
+      const removed = await purgeOldRooms(db);
+      if (removed > 0) log(`Old rooms removed: ${removed}`);
+    } catch (err: any) {
+      log(`Warning: Could not remove old rooms: ${err.message}`);
+    }
+  };
+  void run();
+  setInterval(run, 24 * 60 * 60 * 1000).unref();
+}
+
 async function ensureRoomsTable(db: { execute: (query: unknown) => Promise<unknown> }) {
   const { sql } = await import("drizzle-orm");
   const { CREATE_ROOMS_TABLE } = await import("@shared/schemaSql");
@@ -83,7 +98,10 @@ void (async () => {
     try {
       const { getDb } = await import("./db");
       const db = await getDb();
-      if (db) await ensureRoomsTable(db);
+      if (db) {
+        await ensureRoomsTable(db);
+        scheduleRoomCleanup(db);
+      }
     } catch (err: any) {
       log(`Warning: Could not initialize database: ${err.message}`, "db-init");
       // Continue anyway - will use MemoryStorage if database fails

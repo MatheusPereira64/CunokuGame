@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { featureTranslations } from "@/contexts/i18n-features";
 import { RESET_CODE_MINUTES } from "@shared/accountService";
+import { ROOM_RETENTION_DAYS } from "@shared/roomRetention";
 import { PRIVACY_POLICY } from "./privacyPolicy";
 
 describe("política de privacidade", () => {
@@ -15,6 +16,14 @@ describe("política de privacidade", () => {
     for (const lang of ["pt", "es", "en"] as const) {
       expect(JSON.stringify(PRIVACY_POLICY[lang])).toContain(`${RESET_CODE_MINUTES} minut`);
       expect(featureTranslations[lang]["reset.sent"]).toContain(`${RESET_CODE_MINUTES} minut`);
+    }
+  });
+
+  it("o prazo das mesas escrito no texto é o que o servidor usa", () => {
+    const rows = { pt: "Mesas de partidas online", es: "Mesas de partidas online", en: "Online match tables" };
+    for (const lang of ["pt", "es", "en"] as const) {
+      const lines = PRIVACY_POLICY[lang].sections.flatMap((s) => s.body.flat());
+      expect(lines.find((line) => line.startsWith(rows[lang]))).toMatch(new RegExp(`\\b${ROOM_RETENTION_DAYS} (dias|días|days)`));
     }
   });
 

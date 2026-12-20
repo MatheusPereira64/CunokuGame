@@ -12,6 +12,10 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/ws", "/ws/*"]
 
+# Apaga as mesas online antigas (prazo em shared/roomRetention.ts), todo dia às 04:43 de Brasília.
+[triggers]
+crons = ["43 7 * * *"]
+
 [[durable_objects.bindings]]
 name = "ROOM"
 class_name = "RoomDurableObject"

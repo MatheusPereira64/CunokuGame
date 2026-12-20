@@ -25,6 +25,12 @@ O painel `/admin` mostra quem volta, até onde chegam os novatos e quantas parti
 
 Aparelhos que já tinham o jogo antes da medição contam nas aberturas e nas partidas, mas não como novatos. No Play Console, declare "Interações com o app" como dado coletado para análise e não ligado à identidade.
 
+## Mesas online antigas
+
+As mesas são apagadas cerca de 30 dias depois de criadas (`ROOM_RETENTION_DAYS`, em `shared/roomRetention.ts`). No Cloudflare, o cron de `wrangler.toml` roda todo dia; no servidor Node, a limpeza roda ao subir e a cada 24 horas. Mudou o prazo? Mude também o texto da política.
+
+Salas com resultado da liga ou do desafio diário perdem os nomes e as jogadas, e o código continua ocupado. Os resultados não são apagados.
+
 ## Recuperação de senha
 
 O jogo envia um código de 6 números por e-mail. Ele vale 15 minutos, funciona uma vez e aceita 5 tentativas. Cada conta recebe no máximo 1 código por minuto e 5 por dia. Trocar a senha encerra a sessão em todos os aparelhos.

@@ -83,7 +83,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
           [
             "Dados da conta: até você excluí-la.",
             "Código de recuperação de senha: vale 15 minutos.",
-            "Mesas de partidas online: ficam guardadas com o nome digitado e as jogadas, hoje sem prazo definido.",
+            "Mesas de partidas online: ficam guardadas com o nome digitado e as jogadas por cerca de 30 dias depois de criadas.",
             "Cópias de segurança: até 30 dias depois de feitas.",
           ],
         ],
@@ -92,7 +92,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
         title: "Excluir a conta e os dados",
         body: [
           "Use a página Excluir conta, no jogo (Perfil, Editar perfil e conta) ou direto no site. A exclusão é na hora e não tem volta. Ela apaga a conta, os resultados, os amigos, os avisos e as mesas encerradas das partidas da liga e do desafio diário.",
-          "Cópias de segurança antigas somem em até 30 dias. Mesas que não estavam ligadas à conta ficam só com o nome digitado.",
+          "Cópias de segurança antigas somem em até 30 dias. Mesas que não estavam ligadas à conta ficam só com o nome digitado até o prazo delas acabar.",
         ],
       },
       {
@@ -189,7 +189,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
           [
             "Datos de la cuenta: hasta que la elimines.",
             "Código de recuperación de contraseña: vale 15 minutos.",
-            "Mesas de partidas online: se guardan con el nombre escrito y las jugadas, hoy sin plazo definido.",
+            "Mesas de partidas online: se guardan con el nombre escrito y las jugadas durante unos 30 días después de crearse.",
             "Copias de seguridad: hasta 30 días después de hacerse.",
           ],
         ],
@@ -198,7 +198,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
         title: "Eliminar la cuenta y los datos",
         body: [
           "Usa la página Eliminar cuenta, en el juego (Perfil, Editar perfil y cuenta) o directamente en el sitio. La eliminación es inmediata y no se puede deshacer. Borra la cuenta, los resultados, los amigos, los avisos y las mesas terminadas de las partidas de la liga y del desafío diario.",
-          "Las copias de seguridad antiguas desaparecen en hasta 30 días. Las mesas que no estaban vinculadas a la cuenta conservan solo el nombre escrito.",
+          "Las copias de seguridad antiguas desaparecen en hasta 30 días. Las mesas que no estaban vinculadas a la cuenta conservan solo el nombre escrito hasta que termine su plazo.",
         ],
       },
       {
@@ -295,7 +295,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
           [
             "Account data: until you delete the account.",
             "Password recovery code: valid for 15 minutes.",
-            "Online match tables: kept with the typed name and the moves, currently with no set limit.",
+            "Online match tables: kept with the typed name and the moves for about 30 days after they are created.",
             "Backups: up to 30 days after they are made.",
           ],
         ],
@@ -304,7 +304,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
         title: "Deleting your account and data",
         body: [
           "Use the Delete account page, in the game (Profile, Edit profile and account) or directly on the website. Deletion is immediate and cannot be undone. It erases the account, results, friends, notifications and the finished tables of league and daily challenge matches.",
-          "Old backups disappear within 30 days. Tables that were not linked to the account keep only the typed name.",
+          "Old backups disappear within 30 days. Tables that were not linked to the account keep only the typed name until their time is up.",
         ],
       },
       {
