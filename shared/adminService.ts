@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { metricsSummary, type MetricsSummary } from "./metrics";
+import { usageSummary, type UsageSummary } from "./usageMetrics";
 import { ONLINE_WINDOW_MS } from "./friendsService";
 import type { GameState } from "./schema";
 import { normalizeEmail } from "./rank";
@@ -72,6 +73,7 @@ export type AdminOverview = {
   clubs: number;
   rooms: { waiting: number; playing: number };
   metrics: MetricsSummary;
+  usage: UsageSummary;
 };
 
 export async function adminOverview(db: any, now: Date = new Date()): Promise<AdminOverview> {
@@ -103,6 +105,7 @@ export async function adminOverview(db: any, now: Date = new Date()): Promise<Ad
       playing: rooms.filter((r) => r.status === "playing").length,
     },
     metrics: await metricsSummary(db, 30, now),
+    usage: await usageSummary(db, 30, now),
   };
 }
 

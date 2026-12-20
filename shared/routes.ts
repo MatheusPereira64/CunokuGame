@@ -119,6 +119,8 @@ export const api = {
     /** Partida terminada: só contadores anônimos */
     match: { method: 'POST' as const, path: '/api/rank/metrics/match' },
     summary: { method: 'GET' as const, path: '/api/rank/metrics/summary' },
+    /** Passos anônimos de uso (primeira vez, voltou, começou e terminou partida) */
+    usage: { method: 'POST' as const, path: '/api/rank/metrics/usage' },
   },
   push: {
     /** Chave pública do Web Push e se o Android (FCM) está ligado */

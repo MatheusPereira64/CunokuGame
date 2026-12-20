@@ -64,11 +64,12 @@ function rowsOf(result: unknown): Record<string, unknown>[] {
   return ((result as { rows?: Record<string, unknown>[] })?.rows ?? []) as Record<string, unknown>[];
 }
 
+/** Números das partidas (página pública). Os de uso ficam só no painel: ver usageMetrics.ts. */
 export async function metricsSummary(db: Db, days: number, today: Date = new Date()): Promise<MetricsSummary> {
   const span = Math.min(Math.max(Math.floor(days) || 30, 1), 365);
   const since = new Date(today.getTime() - (span - 1) * 86_400_000).toISOString().slice(0, 10);
   const totals: Record<string, number> = {};
-  for (const row of rowsOf(await db.execute(sql`SELECT key, SUM(count) AS total FROM metric_daily WHERE day >= ${since} GROUP BY key`))) {
+  for (const row of rowsOf(await db.execute(sql`SELECT key, SUM(count) AS total FROM metric_daily WHERE day >= ${since} AND key NOT LIKE 'usage.%' GROUP BY key`))) {
     totals[String(row.key)] = Number(row.total) || 0;
   }
   const perDay = rowsOf(

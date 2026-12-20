@@ -1,4 +1,5 @@
 import { api } from "../../shared/routes";
+import { recordUsage, usageMetricSchema } from "../../shared/usageMetrics";
 import { matchMetricSchema, metricKeysForMatch, metricsSummary, recordMetrics } from "../../shared/metrics";
 import {
   bearerToken,
@@ -63,6 +64,12 @@ const RANK_ROUTES: Record<string, RouteHandler> = {
     const parsed = matchMetricSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return json({ message: "Invalid metric" }, 400);
     await recordMetrics(db, new Date().toISOString().slice(0, 10), metricKeysForMatch(parsed.data));
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
+  },
+  [`POST ${api.metrics.usage.path}`]: async ({ request, db, json }) => {
+    const parsed = usageMetricSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return json({ message: "Invalid metric" }, 400);
+    await recordUsage(db, parsed.data);
     return new Response(null, { status: 204, headers: corsHeaders(request) });
   },
   [`GET ${api.metrics.summary.path}`]: async ({ request, db, json }) => json(await metricsSummary(db, searchParam(request, "days", "30"))),

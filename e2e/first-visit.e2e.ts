@@ -9,7 +9,7 @@ const RELEASE = {
 };
 
 /** Celular sem o convite adiado dos outros testes, com uma release de mentira no lugar do GitHub. */
-async function phone(browser: Browser, device: "Pixel 5" | "iPhone 13", gamesPlayed: number) {
+async function phone(browser: Browser, device: "Pixel 5" | "iPhone 13", gamesPlayed: number, steps: string[] = []) {
   const { defaultBrowserType: _engine, ...settings } = devices[device];
   const context = await browser.newContext({ ...settings, locale: "pt-BR" });
   await context.route("https://api.github.com/**", (route) => route.fulfill({ json: RELEASE }));
@@ -19,13 +19,17 @@ async function phone(browser: Browser, device: "Pixel 5" | "iPhone 13", gamesPla
     }, gamesPlayed);
   }
   const page = await context.newPage();
+  page.on("request", (req) => {
+    if (req.url().endsWith("/api/rank/metrics/usage")) steps.push(...req.postDataJSON().events.map((u: { event: string }) => u.event));
+  });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Jogar Contra Bots" })).toBeVisible();
   return page;
 }
 
 test("visitante novo: nenhum convite por cima e um toque leva ao tutorial", async ({ browser }) => {
-  const page = await phone(browser, "Pixel 5", 0);
+  const steps: string[] = [];
+  const page = await phone(browser, "Pixel 5", 0, steps);
   // O convite antigo aparecia 2,5 s depois de abrir
   await page.waitForTimeout(3500);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -40,6 +44,8 @@ test("visitante novo: nenhum convite por cima e um toque leva ao tutorial", asyn
   const discard = page.getByRole("button", { name: "Descartar", exact: true });
   await expect(discard).toBeVisible();
   await expect.poll(async () => Math.round((await discard.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  // A medição anônima conta o novato e o começo do tutorial, uma vez cada
+  expect(steps).toEqual(["new", "day", "tutorial.start"]);
   await page.context().close();
 });
 

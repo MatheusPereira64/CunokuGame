@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Bot, RefreshCw, User } from "lucide-react";
+import { UsagePanel } from "@/components/UsagePanel";
 import { useI18n } from "@/contexts/i18n-context";
 import { isRankLoggedIn } from "@/lib/rankAuth";
 import { cn } from "@/lib/utils";
@@ -152,6 +153,7 @@ function OverviewTab() {
           </div>
         ))}
       </div>
+      <UsagePanel usage={overview.data.usage} />
     </div>
   );
 }

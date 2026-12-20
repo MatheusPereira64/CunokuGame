@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { APP_VERSION } from "@/lib/appVersion";
 import { startErrorReporting } from "@/lib/errorReporting";
+import { trackVisit } from "@/lib/usage";
 import "./index.css";
 
 const NATIVE_SW_KEY = "cunoku_native_sw_cleared";
@@ -33,6 +34,11 @@ async function clearNativeServiceWorker(): Promise<boolean> {
 
 async function boot() {
   startErrorReporting(Capacitor.isNativePlatform());
+  // Antes de qualquer tela gravar algo: aparelho sem nada guardado é de quem abriu pela primeira vez
+  trackVisit();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") trackVisit();
+  });
   try {
     if (Capacitor.isNativePlatform()) {
       const reloading = await clearNativeServiceWorker();

@@ -52,7 +52,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
         title: "Erros e números do jogo",
         body: [
           "Quando o jogo falha, um relatório técnico pode ser enviado com o erro, a versão, o tipo de aparelho ou navegador e o país e a cidade aproximada da conexão. Ele não leva nome, e-mail, código da sala nem cartas.",
-          "Também contamos partidas por dia, modo e número de jogadores. São só somas, sem ligação com ninguém.",
+          "Também contamos, em somas por dia: partidas, modos, quantas terminam, aparelhos novos, o dia da primeira vez, quantos voltam e se fizeram o tutorial. O aparelho guarda quais passos já contou; o servidor recebe só o passo e o dia, sem nome, conta ou identificador. Se o navegador pedir para não ser rastreado (Do Not Track ou Global Privacy Control), os passos de uso não são enviados.",
         ],
       },
       {
@@ -158,7 +158,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
         title: "Errores y números del juego",
         body: [
           "Cuando el juego falla, se puede enviar un informe técnico con el error, la versión, el tipo de dispositivo o navegador y el país y la ciudad aproximada de la conexión. No incluye nombre, correo, código de la sala ni cartas.",
-          "También contamos partidas por día, modo y número de jugadores. Son solo sumas, sin relación con nadie.",
+          "También contamos, en sumas por día: partidas, modos, cuántas terminan, dispositivos nuevos, el día de la primera vez, cuántos vuelven y si hicieron el tutorial. El dispositivo guarda qué pasos ya contó; el servidor recibe solo el paso y el día, sin nombre, cuenta ni identificador. Si el navegador pide no ser rastreado (Do Not Track o Global Privacy Control), los pasos de uso no se envían.",
         ],
       },
       {
@@ -264,7 +264,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
         title: "Errors and game numbers",
         body: [
           "When the game fails, a technical report may be sent with the error, the version, the type of device or browser, and the country and approximate city of the connection. It does not include your name, email, room code or cards.",
-          "We also count matches per day, mode and number of players. These are only totals, not linked to anyone.",
+          "We also count, as daily totals: matches, modes, how many finish, new devices, the day of the first visit, how many come back and whether they played the tutorial. The device remembers which steps it already counted; the server receives only the step and the day, with no name, account or identifier. If the browser asks not to be tracked (Do Not Track or Global Privacy Control), usage steps are not sent.",
         ],
       },
       {

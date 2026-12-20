@@ -38,6 +38,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { nameMirrorBots, recordPlayStyle, recordPlayStyleGame } from "@/lib/playStyle";
 import type { SwapHighlight } from "@/components/game/swapHighlight";
 import { ActiveTable, ConnectingScreen, renderPregame } from "@/pages/gameTable";
+import { trackMatch } from "@/lib/usage";
 import { applyOfflineSession, isOpeningDeal, leftWaitingRoom, matchInProgress, pendingTableHolds, playTableAnimations, syncFinishedMatch } from "@/pages/gameMotion";
 
 const QUEUE_START_RETRY_MS = 2000;
@@ -745,6 +746,14 @@ export default function Game() {
     if (tablemates.length > 0) rememberPlayers(tablemates);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando muda quem está na mesa
   }, [tablematesKey]);
+
+  // Medição anônima: partida começada e terminada (quem só assiste não conta)
+  const matchOngoing = Boolean(gameState && gameState.turnPhase !== "waiting");
+  useEffect(() => {
+    const state = gameStateRef.current;
+    if (!state || isSpectator) return;
+    trackMatch({ state, playerId, matchId: isOffline ? playerId : roomCode, isOffline, tutorial: inTutorial });
+  }, [matchOngoing, gameState?.winnerId, isSpectator, playerId, roomCode, isOffline, inTutorial]);
 
   // Revanche: online o servidor monta a nova partida para todos; offline começa outra contra os mesmos bots
   const handleRematch = () => {

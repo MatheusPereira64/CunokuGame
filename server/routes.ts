@@ -36,6 +36,7 @@ import { handlePushApi } from "@shared/pushApi";
 import { WS_REPLACED_CODE } from "@shared/roomCode";
 import { notifyAccount, pushConfigFromEnv } from "@shared/push/pushStore";
 import { inviteNotice, maybeTurnPush } from "@shared/push/notices";
+import { recordUsage, usageMetricSchema } from "@shared/usageMetrics";
 import { matchMetricSchema, metricKeysForMatch, metricsSummary, recordMetrics } from "@shared/metrics";
 import { getMatchmaker } from "./matchmaking";
 import {
@@ -318,6 +319,18 @@ export function registerRoutes(
       res.status(204).end();
     } catch (err: any) {
       res.status(400).json({ message: err?.message || "Invalid input" });
+    }
+  });
+
+  app.post(api.metrics.usage.path, async (req, res) => {
+    try {
+      const parsed = usageMetricSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid metric" });
+      const db = await ensureRankSchema();
+      if (db) await recordUsage(db, parsed.data);
+      res.status(204).end();
+    } catch {
+      res.status(500).json({ message: "Unavailable" });
     }
   });
 

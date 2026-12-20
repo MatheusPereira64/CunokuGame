@@ -19,6 +19,12 @@ Para trocar por um e-mail, preencha `CONTACT_EMAIL` em `client/src/lib/contact.t
 2. Tabela nova com o ID da conta? Apague as linhas dela em `eraseAccount`, em `shared/accountService.ts`, e inclua uma linha no teste que procura o ID em todas as colunas do banco.
 3. Atualize o formulário de segurança dos dados no Play Console.
 
+## Medição anônima
+
+O painel `/admin` mostra quem volta, até onde chegam os novatos e quantas partidas terminam. O aparelho manda só o passo e o dia; a tabela `metric_daily` guarda a soma. O código está em `shared/usageMetrics.ts` e `client/src/lib/usage.ts`.
+
+Aparelhos que já tinham o jogo antes da medição contam nas aberturas e nas partidas, mas não como novatos. No Play Console, declare "Interações com o app" como dado coletado para análise e não ligado à identidade.
+
 ## Recuperação de senha
 
 O jogo envia um código de 6 números por e-mail. Ele vale 15 minutos, funciona uma vez e aceita 5 tentativas. Cada conta recebe no máximo 1 código por minuto e 5 por dia. Trocar a senha encerra a sessão em todos os aparelhos.

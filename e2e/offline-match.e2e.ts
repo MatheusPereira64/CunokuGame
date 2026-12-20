@@ -5,6 +5,12 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
 
+  // Medição anônima: cada passo sai uma vez, só com o nome do passo e o dia
+  const usage: { event: string; day: string }[] = [];
+  page.on("request", (req) => {
+    if (req.url().endsWith("/api/rank/metrics/usage")) usage.push(...req.postDataJSON().events);
+  });
+
   await page.goto("/");
   await dismissOverlays(page);
   await page.getByRole("button", { name: "Jogar Contra Bots" }).click();
@@ -55,5 +61,8 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
   await dismissOverlays(page);
   await page.getByRole("button", { name: /Álbum de bots/ }).click();
   await expect(page.getByRole("dialog").getByText(/Partidas: 1 · Vitórias suas: [01]$/)).toBeVisible();
+  // Aparelho que já tinha algo guardado não conta como novato; a segunda partida só começou
+  await expect.poll(() => usage.map((u) => u.event).sort()).toEqual(["day", "end.bots", "start.bots", "start.bots"]);
+  expect(usage.every((u) => Object.keys(u).sort().join() === "day,event")).toBe(true);
   expect(errors).toEqual([]);
 });
