@@ -4,6 +4,8 @@ import path from "node:path";
 export default defineConfig({
   test: {
     environment: "node",
+    // Cada banco temporário (PGlite) leva uns 3 s para abrir nas máquinas do GitHub; o padrão de 5 s estourava
+    testTimeout: 20_000,
     include: ["**/*.{test,spec}.{ts,tsx}"],
     exclude: ["node_modules", "dist", "client/dist"],
     coverage: {
