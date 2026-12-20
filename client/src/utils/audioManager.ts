@@ -5,8 +5,7 @@
 
 import { randomFloat } from "@shared/secureRandom";
 
-type MusicTrack = "menu" | "game";
-
+const MENU_TRACK_FILE = "/audio/soundtrack/menu.mp3";
 /** Cada partida sorteia uma destas faixas: a segunda toca com SECOND_GAME_TRACK_CHANCE. */
 const GAME_TRACK_FILES = ["/audio/soundtrack/match-frenzy.mp3", "/audio/soundtrack/match-pai-de-familia.mp3"];
 const SECOND_GAME_TRACK_CHANCE = 0.2;
@@ -16,21 +15,20 @@ function isAbortError(err: unknown): boolean {
 }
 
 class AudioManager {
-  private menuMusic: HTMLAudioElement | null = null;
-  /** Faixa sorteada para a partida atual */
-  private gameMusic: HTMLAudioElement | null = null;
-  private readonly gameTracks: HTMLAudioElement[] = [];
-  private currentMusic: HTMLAudioElement | null = null;
+  /**
+   * Um único elemento para todas as faixas: só a que vai tocar é baixada, e o iOS,
+   * que libera o som por elemento, aceita a troca de faixa sem um toque novo.
+   */
+  private readonly music = new Audio();
   /** Faixa que deveria estar tocando (sobrevive a mute/pause). */
-  private desiredTrack: MusicTrack | null = null;
+  private desiredTrack: string | null = null;
+  private loadedTrack: string | null = null;
   private musicVolume: number = 0.5;
   private sfxVolume: number = 0.7;
   private isMuted: boolean = false;
   private userInteracted: boolean = false;
-  /** Autoplay iniciou mudo; aguarda gesto para ficar audível (política do browser). */
-  private awaitingAudibleUnlock = false;
   private audioCtx: AudioContext | null = null;
-  private readonly unlockEvents = ["pointerdown", "touchstart", "keydown", "click"] as const;
+  private readonly unlockEvents = ["pointerdown", "pointerup", "touchstart", "touchend", "keydown", "click"] as const;
   private unlockHandler: (() => void) | null = null;
   /** Identifica a tentativa de play atual: respostas de tentativas antigas são ignoradas. */
   private playAttempt = 0;
@@ -50,23 +48,14 @@ class AudioManager {
       this.isMuted = savedMuted === "true";
     }
 
-    this.menuMusic = this.createLoopingTrack("/audio/soundtrack/menu.mp3");
-    this.gameTracks = GAME_TRACK_FILES.map((src) => this.createLoopingTrack(src));
-    this.gameMusic = this.gameTracks[0] ?? null;
+    this.music.loop = true;
+    this.music.preload = "none";
+    this.music.volume = this.musicVolume;
+    // Ajuda em iOS / WebViews embutidos
+    this.music.setAttribute("playsinline", "true");
 
     this.setupUserInteraction();
     this.setupAutoplayRetries();
-  }
-
-  private createLoopingTrack(src: string): HTMLAudioElement {
-    const audio = new Audio(src);
-    audio.loop = true;
-    audio.preload = "auto";
-    audio.volume = this.musicVolume;
-    // Ajuda em iOS / WebViews embutidos
-    audio.setAttribute("playsinline", "true");
-    (audio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
-    return audio;
   }
 
   /** Espera o próximo gesto; volta a ser chamado sempre que o navegador bloquear o som. */
@@ -76,10 +65,7 @@ class AudioManager {
       this.teardownUnlockListeners();
       this.userInteracted = true;
       this.getAudioContext();
-      this.primeIdleTracks();
-      if (!this.isMuted) {
-        this.unlockAudiblePlayback().catch(() => undefined);
-      }
+      void this.tryPlay();
     };
 
     // Vários eventos: em mobile o primeiro gesto pode ser pointer/touch, não click
@@ -97,157 +83,61 @@ class AudioManager {
     this.unlockHandler = null;
   }
 
-  /**
-   * iOS/Safari liberam cada elemento de áudio separadamente, e só dentro de um gesto.
-   * Sem isso a música da partida, que começa sem gesto (ex.: ao chegar o estado da sala),
-   * seria bloqueada mesmo com a do menu tocando.
-   */
-  private primeIdleTracks(): void {
-    for (const el of this.allTracks()) {
-      if (el === this.desiredElement() || !el.paused) continue;
-      el.muted = true;
-      const restore = () => {
-        // A faixa pode ter passado a ser a desejada enquanto era liberada
-        if (el === this.desiredElement()) return;
-        el.pause();
-        el.currentTime = 0;
-        el.muted = false;
-      };
-      el.play().then(restore, restore);
-    }
-  }
-
-  /** Após gesto: desmuta faixa já tocando ou retoma play audível. */
-  private async unlockAudiblePlayback(): Promise<void> {
-    if (!this.desiredTrack || this.isMuted) return;
-    const el = this.getTrackElement(this.desiredTrack);
-    if (!el) return;
-    this.currentMusic = el;
-
-    if (this.awaitingAudibleUnlock && !el.paused) {
-      el.muted = false;
-      el.volume = this.musicVolume;
-      this.awaitingAudibleUnlock = false;
-      return;
-    }
-
-    await this.tryPlay(el);
-  }
-
-  /**
-   * Retenta autoplay quando a página fica visível / o arquivo carrega.
-   * Browsers desktop ainda podem bloquear sem gesto; no WebView Android costuma liberar.
-   */
+  /** Tenta de novo quando a página volta a ficar visível: o WebView pausa a música em segundo plano. */
   private setupAutoplayRetries(): void {
     const retry = () => {
-      if (this.isMuted || !this.desiredTrack) return;
-      const track = this.getTrackElement(this.desiredTrack);
-      if (!track) return;
-      if (track.paused) {
-        void this.tryPlay(track);
-      } else if (track.muted && this.userInteracted && !this.isMuted) {
-        track.muted = false;
-        track.volume = this.musicVolume;
-        this.awaitingAudibleUnlock = false;
-      }
+      if (this.music.paused) void this.tryPlay();
     };
-
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") retry();
     });
     window.addEventListener("pageshow", retry);
     window.addEventListener("focus", retry);
-
-    for (const track of this.allTracks()) {
-      track.addEventListener("canplaythrough", retry);
-      track.addEventListener("loadeddata", retry);
-    }
   }
 
-  private allTracks(): HTMLAudioElement[] {
-    return [this.menuMusic, ...this.gameTracks].filter((t): t is HTMLAudioElement => !!t);
-  }
-
-  private desiredElement(): HTMLAudioElement | null {
-    return this.desiredTrack ? this.getTrackElement(this.desiredTrack) : null;
-  }
-
-  private getTrackElement(track: MusicTrack): HTMLAudioElement | null {
-    return track === "menu" ? this.menuMusic : this.gameMusic;
-  }
-
-  private async tryPlay(audio: HTMLAudioElement | null): Promise<boolean> {
-    if (!audio || this.isMuted) return false;
+  /**
+   * Toca a faixa desejada. Se o navegador exigir um gesto, espera por ele: tocar muda
+   * enquanto isso baixaria a música de quem talvez nem vá ouvi-la.
+   */
+  private async tryPlay(): Promise<void> {
+    if (!this.desiredTrack || this.isMuted) return;
 
     const attempt = ++this.playAttempt;
-    audio.volume = this.musicVolume;
+    if (this.loadedTrack !== this.desiredTrack) {
+      this.loadedTrack = this.desiredTrack;
+      this.music.src = this.desiredTrack;
+    }
+    this.music.volume = this.musicVolume;
 
-    // 1) Tenta audível (WebView Android com mediaPlaybackRequiresUserGesture=false)
     try {
-      audio.muted = false;
-      await audio.play();
-      if (attempt !== this.playAttempt) return false;
-      this.userInteracted = true;
-      this.awaitingAudibleUnlock = false;
-      return true;
+      await this.music.play();
+      if (attempt === this.playAttempt) this.userInteracted = true;
     } catch (err) {
       // Interrompida por pause(): não é bloqueio do navegador, e a faixa não deve voltar a tocar
-      if (attempt !== this.playAttempt || isAbortError(err)) return false;
-    }
-
-    // 2) Autoplay mudo (permitido na maioria dos browsers); fica audível no próximo gesto
-    this.awaitingAudibleUnlock = true;
-    this.setupUserInteraction();
-    try {
-      audio.muted = true;
-      await audio.play();
-      return attempt === this.playAttempt;
-    } catch (err) {
-      if (attempt === this.playAttempt && !isAbortError(err)) {
-        console.log("Menu/game music waiting for user gesture:", err);
-      }
-      return false;
+      if (attempt !== this.playAttempt || isAbortError(err)) return;
+      this.setupUserInteraction();
     }
   }
 
-  private async resumeDesiredTrack(): Promise<void> {
-    if (!this.desiredTrack || this.isMuted) return;
-    const el = this.getTrackElement(this.desiredTrack);
-    this.currentMusic = el;
-    await this.tryPlay(el);
-  }
-
-  private pauseAllMusic(resetTime: boolean): void {
+  private pauseMusic(resetTime: boolean): void {
     this.playAttempt += 1;
-    for (const track of this.allTracks()) {
-      track.pause();
-      if (resetTime) track.currentTime = 0;
-    }
-    this.awaitingAudibleUnlock = false;
+    this.music.pause();
+    if (resetTime) this.music.currentTime = 0;
+  }
+
+  private startTrack(track: string): void {
+    // Já tocando: chamadas repetidas não recomeçam a faixa
+    if (this.desiredTrack === track && !this.music.paused) return;
+    this.pauseMusic(true);
+    this.desiredTrack = track;
+    void this.tryPlay();
   }
 
   /**
    * Toca a música do menu
    */
   playMenuMusic(): void {
-    this.desiredTrack = "menu";
-    // Já tocando o menu: só reforça volume / desmute se possível
-    if (
-      this.menuMusic &&
-      this.currentMusic === this.menuMusic &&
-      !this.menuMusic.paused
-    ) {
-      if (!this.isMuted && this.userInteracted) {
-        this.menuMusic.muted = false;
-        this.menuMusic.volume = this.musicVolume;
-        this.awaitingAudibleUnlock = false;
-      }
-      return;
-    }
-    this.pauseAllMusic(true);
-    this.currentMusic = this.menuMusic;
-    if (this.isMuted) return;
-    void this.tryPlay(this.menuMusic);
+    this.startTrack(MENU_TRACK_FILE);
   }
 
   /**
@@ -255,26 +145,8 @@ class AudioManager {
    */
   playGameMusic(): void {
     // Sorteia só ao começar: chamadas repetidas na mesma partida mantêm a faixa
-    if (this.desiredTrack !== "game") {
-      this.gameMusic = this.gameTracks[randomFloat() < SECOND_GAME_TRACK_CHANCE ? 1 : 0] ?? null;
-    }
-    this.desiredTrack = "game";
-    if (
-      this.gameMusic &&
-      this.currentMusic === this.gameMusic &&
-      !this.gameMusic.paused
-    ) {
-      if (!this.isMuted && this.userInteracted) {
-        this.gameMusic.muted = false;
-        this.gameMusic.volume = this.musicVolume;
-        this.awaitingAudibleUnlock = false;
-      }
-      return;
-    }
-    this.pauseAllMusic(true);
-    this.currentMusic = this.gameMusic;
-    if (this.isMuted) return;
-    void this.tryPlay(this.gameMusic);
+    const current = this.desiredTrack && GAME_TRACK_FILES.includes(this.desiredTrack) ? this.desiredTrack : null;
+    this.startTrack(current ?? GAME_TRACK_FILES[randomFloat() < SECOND_GAME_TRACK_CHANCE ? 1 : 0]);
   }
 
   /**
@@ -282,8 +154,7 @@ class AudioManager {
    */
   stopAllMusic(): void {
     this.desiredTrack = null;
-    this.pauseAllMusic(true);
-    this.currentMusic = null;
+    this.pauseMusic(true);
   }
 
   playGameWon(): void {
@@ -500,8 +371,7 @@ class AudioManager {
 
   setMusicVolume(volume: number): void {
     this.musicVolume = Math.max(0, Math.min(1, volume));
-    if (this.menuMusic) this.menuMusic.volume = this.musicVolume;
-    if (this.gameMusic) this.gameMusic.volume = this.musicVolume;
+    this.music.volume = this.musicVolume;
     localStorage.setItem("cunoku_music_volume", this.musicVolume.toString());
   }
 
@@ -527,21 +397,15 @@ class AudioManager {
     localStorage.setItem("cunoku_muted", muted.toString());
 
     if (muted) {
-      // Não zera desiredTrack / currentMusic — senão o desmute não sabe o que retomar
-      this.pauseAllMusic(false);
+      // Não zera desiredTrack — senão o desmute não sabe o que retomar
+      this.pauseMusic(false);
     } else {
-      void this.resumeDesiredTrack();
+      void this.tryPlay();
     }
   }
 
   getMuted(): boolean {
     return this.isMuted;
-  }
-
-  cleanup(): void {
-    this.stopAllMusic();
-    this.menuMusic = null;
-    this.gameMusic = null;
   }
 }
 
