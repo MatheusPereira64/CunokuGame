@@ -4,7 +4,7 @@ import { Button } from "@/components/Button";
 import { getAbilityIcon } from "@/components/PlayingCard";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useI18n } from "@/contexts/i18n-context";
-import { cn } from "@/lib/utils";
+import { cn, COMPACT_ICON_BUTTON } from "@/lib/utils";
 import { getAbilityDescription } from "./helpers";
 
 /** Cartas com o mesmo poder ficam na mesma linha; `rank` escolhe o poder e o ícone. */
@@ -35,10 +35,10 @@ export function RulesCheatSheet({ compact = false }: { compact?: boolean }) {
           title={t("game.cheatSheet")}
           className={cn(
             "bg-black/20 text-white border-white/20 backdrop-blur-sm hover:bg-black/30",
-            compact ? "h-7 w-7 p-0" : "h-9 w-9 p-0",
+            compact ? COMPACT_ICON_BUTTON : "h-9 w-9 p-0",
           )}
         >
-          <ScrollText className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+          <ScrollText className={compact ? "h-5 w-5" : "h-4 w-4"} />
         </Button>
       </PopoverTrigger>
       <PopoverContent

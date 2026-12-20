@@ -9,7 +9,7 @@ import { VolumeControl } from "@/components/VolumeControl";
 import { TableThemeButton } from "@/components/TableThemePicker";
 import { SettingsButton } from "@/components/SettingsButton";
 import { WeeklyChallengesButton } from "@/components/WeeklyChallenges";
-import { cn, fit } from "@/lib/utils";
+import { cn, fit, COMPACT_ICON_GROUP } from "@/lib/utils";
 import { Copy, Link2, MessageCircle, Wifi } from "lucide-react";
 import { useI18n } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait } from "@/hooks/use-landscape";
@@ -313,7 +313,7 @@ export function WaitingRoom({
         <div
           className={cn(
             "flex items-center [&_button]:bg-white/90 [&_button]:text-indigo-900 [&_button]:border-indigo-200 [&_button]:hover:bg-white [&_button]:shadow-md",
-            fit(isLandscape, "gap-1.5 [&_button]:h-8 [&_button]:w-8 [&_button]:p-0", "gap-2")
+            fit(isLandscape, COMPACT_ICON_GROUP, "gap-2")
           )}
         >
           <VolumeControl />

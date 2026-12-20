@@ -23,6 +23,9 @@ interface CenterPileProps {
   onUseAbility: () => void;
 }
 
+/** Alvo de toque de 44 px. Empilhados: lado a lado, no celular pequeno, empurrariam as pilhas para baixo dos oponentes. */
+const actionButtonClass = "h-11 whitespace-nowrap px-3 text-sm";
+
 export function CenterPile({
   gameState,
   isMyTurn,
@@ -108,8 +111,8 @@ export function CenterPile({
             {phase === "action" && (
               <div
                 className={cn(
-                  "flex flex-col items-stretch",
-                  fit(isCompact, "gap-1 min-w-[4.5rem]", "gap-1.5 min-w-[5.5rem]")
+                  "flex min-w-[5.5rem] flex-col items-stretch",
+                  fit(isCompact, "gap-1.5", "gap-2")
                 )}
               >
                 {gameState.forcedReplace && (
@@ -127,10 +130,7 @@ export function CenterPile({
                     size="sm"
                     variant="primary"
                     onClick={onUseAbility}
-                    className={cn(
-                      "bg-yellow-500 hover:bg-yellow-600 text-black font-bold h-auto",
-                      fit(isCompact, "text-[9px] px-1.5 py-0.5", "text-xs px-2 py-1")
-                    )}
+                    className={cn(actionButtonClass, "bg-yellow-500 hover:bg-yellow-600 text-black font-bold")}
                   >
                     {gameState.jokerRevealed ? t("game.jokerForce") : isCompact ? t("game.ability") : t("game.useAbility")}
                   </Button>
@@ -140,7 +140,7 @@ export function CenterPile({
                     size="sm"
                     variant="destructive"
                     onClick={onDiscardDrawn}
-                    className={cn("h-auto", fit(isCompact, "text-[9px] px-1.5 py-0.5", "text-xs px-2 py-1"))}
+                    className={actionButtonClass}
                   >
                     {gameState.jokerRevealed ? t("game.jokerSkip") : t("game.discard")}
                   </Button>

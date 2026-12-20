@@ -101,15 +101,21 @@ function MatchLabel({ compact }: { compact: boolean }) {
 /** Descarte livre: dentro da carta, para aparecer sem empurrar a mão para cima. */
 function QuickDiscardButton({ compact, safe, onDiscard }: { compact: boolean; safe: boolean; onDiscard: () => void }) {
   const { t } = useI18n();
+  const risk = safe ? t("game.discardSafe") : t("game.punishmentRisk");
   return (
-    <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="absolute inset-x-1 bottom-1 z-20">
+    <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className={cn("absolute bottom-1 z-20", fit(compact, "-inset-x-0.5", "inset-x-1"))}>
       <Button
         size="sm"
         variant="ghost"
-        title={safe ? t("game.discardSafe") : t("game.punishmentRisk")}
+        title={risk}
+        aria-label={`${t("game.discard")}: ${risk}`}
         className={cn(
-          "w-full h-auto rounded-md font-bold text-white shadow px-0.5 py-0.5",
-          fit(compact, "text-[8px]", "text-[10px]"),
+          "relative w-full h-auto rounded-md font-bold text-white shadow px-0.5 py-0.5",
+          // No celular deitado a carta tem 48 px: o ícone sobe para a palavra caber em letra legível
+          compact && "flex-col",
+          // O toque vale em toda a metade de baixo da carta, não só na etiqueta
+          "after:absolute after:-inset-x-1 after:-bottom-1 after:h-11 after:content-['']",
+          fit(compact, "text-[11px] leading-none tracking-tighter", "text-xs tracking-tight"),
           safe ? "bg-emerald-700 hover:bg-emerald-800" : "bg-black/80 hover:bg-black",
         )}
         onClick={(e) => {
@@ -117,7 +123,8 @@ function QuickDiscardButton({ compact, safe, onDiscard }: { compact: boolean; sa
           onDiscard();
         }}
       >
-        {safe ? "✓" : "⚠"} {t("game.discard")}
+        <span aria-hidden className={compact ? "" : "mr-0.5"}>{safe ? "✓" : "⚠"}</span>
+        {t("game.discard")}
       </Button>
     </motion.div>
   );

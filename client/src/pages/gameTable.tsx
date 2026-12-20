@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AnimationRenderer, CunokuCallOverlay } from "@/components/animations";
 import { PersonalAlertContext, SeatNoticeContext, type PersonalAlert, type SeatNotice } from "@/components/game/seatNotice";
 import { ArrowLeft, Copy } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, COMPACT_ICON_BUTTON, COMPACT_ICON_GROUP } from "@/lib/utils";
 import { VolumeControl } from "@/components/VolumeControl";
 import { TableThemeButton } from "@/components/TableThemePicker";
 import { SettingsButton } from "@/components/SettingsButton";
@@ -128,17 +128,18 @@ function GameTopBar({
           size="sm"
           className={cn(
             "bg-black/20 text-white border-white/20 backdrop-blur-sm",
-            cx(isCompact, "text-[10px] px-1.5 py-0.5 h-7", ""),
+            cx(isCompact, COMPACT_ICON_BUTTON, ""),
           )}
           onClick={onExit}
+          aria-label={t("game.exit")}
         >
-          <ArrowLeft className={cn("w-3.5 h-3.5", cx(isCompact, "mr-0", "mr-2"))} />
+          <ArrowLeft className={cx(isCompact, "h-5 w-5", "mr-2 h-3.5 w-3.5")} />
           {cx(isCompact, "", t("game.exit"))}
         </Button>
         <div
           className={cn(
             "flex items-center [&_button]:bg-black/20 [&_button]:text-white [&_button]:border-white/20 [&_button]:backdrop-blur-sm [&_button]:hover:bg-black/30",
-            cx(isCompact, "gap-1.5 [&_button]:h-7 [&_button]:w-7 [&_button]:p-0", "gap-2"),
+            cx(isCompact, COMPACT_ICON_GROUP, "gap-2"),
           )}
         >
           <VolumeControl />
@@ -151,7 +152,8 @@ function GameTopBar({
         {isOffline || connected ? null : <ReconnectBanner t={t} />}
       </div>
       <div className="flex min-w-0 flex-1 justify-center">{status}</div>
-      {isDaily ? (
+      {/* Contra bots não há código para copiar: no celular o espaço fica para o aviso da vez */}
+      {isOffline && isCompact ? null : isDaily ? (
         <div className={cn(hideCode && "invisible", "shrink-0 bg-black/40 backdrop-blur-md rounded-full border border-white/10 font-bold", cx(isCompact, "px-2.5 py-1 text-[11px]", "px-4 py-1.5 text-base"))}>
           {t("daily.title")}
         </div>
