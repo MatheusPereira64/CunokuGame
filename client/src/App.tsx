@@ -18,8 +18,10 @@ import NotFound from "@/pages/not-found";
 import PublicProfile from "@/pages/PublicProfile";
 import Stats from "@/pages/Stats";
 
-// Painel do administrador: carregado só quando alguém abre /admin
+// Páginas abertas de vez em quando: carregadas só quando alguém entra nelas
 const Admin = lazy(() => import("@/pages/Admin"));
+const Privacy = lazy(() => import("@/pages/Privacy"));
+const DeleteAccount = lazy(() => import("@/pages/DeleteAccount"));
 import { parseInviteCode } from "@shared/invite";
 import { isNativeApp } from "@/lib/gameServer";
 
@@ -31,6 +33,20 @@ function Router() {
       <Route path="/game/:code" component={Game} />
       <Route path="/p/:nickname">{(params) => <PublicProfile nickname={params.nickname ?? ""} />}</Route>
       <Route path="/estatisticas" component={Stats} />
+      <Route path="/privacidade">
+        {() => (
+          <Suspense fallback={null}>
+            <Privacy />
+          </Suspense>
+        )}
+      </Route>
+      <Route path="/excluir-conta">
+        {() => (
+          <Suspense fallback={null}>
+            <DeleteAccount />
+          </Suspense>
+        )}
+      </Route>
       <Route path="/admin">
         {() => (
           <Suspense fallback={null}>

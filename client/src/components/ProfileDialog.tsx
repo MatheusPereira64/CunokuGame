@@ -1,16 +1,19 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { Link } from "wouter";
 import {
   Dialog,
   DialogContent,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/Button";
+import { PasswordResetForm } from "@/components/PasswordResetForm";
 import { ProfileIconPicker } from "@/components/ProfileIconPicker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait } from "@/hooks/use-landscape";
 import { cn, fit } from "@/lib/utils";
+import { authErrorKey } from "@/lib/authErrors";
 import {
   loadProfile,
   saveProfile,
@@ -22,6 +25,7 @@ import {
   type ProfileIconId,
 } from "@/lib/playerProfile";
 import {
+  fetchPasswordResetAvailable,
   fetchRankMe,
   isRankLoggedIn,
   linkRankEmail,
@@ -64,20 +68,6 @@ interface ProfileDialogProps {
   trigger?: ReactNode;
 }
 
-const AUTH_ERRORS: Record<string, string> = {
-  nickname_taken: "rank.error.nicknameTaken",
-  invalid_credentials: "rank.error.credentials",
-  invalid_nickname: "rank.error.nickname",
-  invalid_email: "rank.error.email",
-  invalid_password: "rank.error.password",
-  email_taken: "rank.error.emailTaken",
-  email_already_linked: "rank.error.emailLinked",
-};
-
-function authErrorKey(code: string) {
-  return AUTH_ERRORS[code] ?? "rank.error.generic";
-}
-
 export function ProfileDialog({ compact = false, highlight = false, onSaved, trigger }: ProfileDialogProps) {
   const { t } = useI18n();
   const isPortrait = useIsPortrait();
@@ -109,6 +99,9 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  /** null enquanto o servidor não respondeu: nem oferece nem avisa que falta */
+  const [canReset, setCanReset] = useState<boolean | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   const applyRankProfile = (rp: PublicRankProfile | null) => {
     setRankProfile(rp);
@@ -132,6 +125,8 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
     setCosmeticError(null);
     setUsernameError(null);
     setPassword("");
+    setResetting(false);
+    void fetchPasswordResetAvailable().then(setCanReset);
     const saved = getSavedAccounts();
     setSavedAccounts(saved);
     // Quem já teve conta aqui quase sempre quer entrar nela, não criar outra
@@ -191,6 +186,16 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
     }
   };
 
+  /** Entrou (cadastro, senha ou código de recuperação): a tela passa a mostrar a conta. */
+  const enterAccount = (rp: PublicRankProfile) => {
+    applyRankProfile(rp);
+    syncFormFromProfile();
+    setSavedAccounts(getSavedAccounts());
+    setPassword("");
+    setUsername(rp.nickname || "");
+    setAccountTab("look");
+  };
+
   const handleAuth = async () => {
     setAuthBusy(true);
     setAuthError(null);
@@ -206,12 +211,7 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
               accent,
             })
           : await loginRankAccount({ email, password });
-      applyRankProfile(rp);
-      syncFormFromProfile();
-      setSavedAccounts(getSavedAccounts());
-      setPassword("");
-      setUsername(rp.nickname || "");
-      setAccountTab("look");
+      enterAccount(rp);
     } catch (err: any) {
       setAuthError(t(authErrorKey(String(err?.message || ""))));
     } finally {
@@ -338,6 +338,7 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
           isLandscapeMenu={isLandscapeMenu}
           onBack={() => {
             setView("profile");
+            setResetting(false);
             setAuthError(null);
           }}
         />
@@ -469,7 +470,22 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
                   <Button variant="outline" className="w-full" onClick={handleLogout}>
                     {t("rank.logout")}
                   </Button>
+                  <Link
+                    href="/excluir-conta"
+                    className="flex min-h-11 items-center justify-center text-sm font-semibold text-red-700 underline underline-offset-2 hover:text-red-900"
+                  >
+                    {t("deleteAccount.title")}
+                  </Link>
                 </div>
+              ) : resetting ? (
+                <PasswordResetForm
+                  initialEmail={email}
+                  onCancel={() => setResetting(false)}
+                  onDone={(rp) => {
+                    setResetting(false);
+                    enterAccount(rp);
+                  }}
+                />
               ) : (
                 <div className="space-y-3">
                   {savedAccounts.length > 0 && (
@@ -497,12 +513,14 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
                     setPassword={setPassword}
                     authError={authError}
                     handleAuth={handleAuth}
+                    warnNoReset={canReset === false}
+                    onForgot={canReset ? () => setResetting(true) : undefined}
                   />
                 </div>
               )}
             </div>
 
-            {!rankProfile && (
+            {!rankProfile && !resetting && (
               <Button
                 variant="primary"
                 className={cn("w-full shrink-0", isLandscapeMenu && "h-9 text-sm")}

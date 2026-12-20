@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
+import { Link } from "wouter";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useToast } from "@/hooks/use-toast";
 import { publicProfileUrl } from "@/pages/PublicProfile";
@@ -504,7 +505,7 @@ export function SavedAccountsList({ savedAccounts, switchingId, handleUseSaved, 
   );
 }
 
-export function AuthFields({ isLandscapeMenu, authMode, email, setEmail, password, setPassword, authError, handleAuth }: { isLandscapeMenu: boolean; authMode: "login" | "register"; email: string; setEmail: (v: string) => void; password: string; setPassword: (v: string) => void; authError: string | null; handleAuth: () => Promise<void> }) {
+export function AuthFields({ isLandscapeMenu, authMode, email, setEmail, password, setPassword, authError, handleAuth, warnNoReset, onForgot }: { isLandscapeMenu: boolean; authMode: "login" | "register"; email: string; setEmail: (v: string) => void; password: string; setPassword: (v: string) => void; authError: string | null; handleAuth: () => Promise<void>; warnNoReset: boolean; /** Só com o envio de e-mail ligado no servidor */ onForgot?: () => void }) {
   const { t } = useI18n();
   return (
     <>
@@ -539,7 +540,18 @@ export function AuthFields({ isLandscapeMenu, authMode, email, setEmail, passwor
           />
         </div>
       </div>
-      {authMode === "register" && <p className="text-[11px] text-gray-500">{t("rank.registerHint")}</p>}
+      {authMode === "register" && (
+        <p className="text-xs text-gray-600">
+          {t("rank.registerHint")} {warnNoReset && `${t("rank.registerNoReset")} `}
+          {t("privacy.accept")}{" "}
+          <Link href="/privacidade" className="font-semibold text-indigo-700 underline underline-offset-2">{t("privacy.title")}</Link>.
+        </p>
+      )}
+      {authMode === "login" && onForgot && (
+        <button type="button" className="min-h-11 text-sm font-semibold text-indigo-700 underline underline-offset-2" onClick={onForgot}>
+          {t("reset.forgot")}
+        </button>
+      )}
       {authError && <p className="text-xs text-red-600">{authError}</p>}
     </>
   );

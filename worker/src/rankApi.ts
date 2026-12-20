@@ -16,6 +16,8 @@ import { handleFriendsApi } from "../../shared/friendsApi";
 import { handleClubsApi } from "../../shared/clubsApi";
 import { handlePushApi } from "../../shared/pushApi";
 import { handleAdminApi } from "../../shared/adminApi";
+import { handleAccountApi } from "../../shared/accountApi";
+import { mailConfigFromEnv } from "../../shared/mail";
 import { adminAccessFromEnv } from "../../shared/adminService";
 import { notifyAccount, pushConfigFromEnv } from "../../shared/push/pushStore";
 import { inviteNotice } from "../../shared/push/notices";
@@ -78,11 +80,33 @@ const RANK_ROUTES: Record<string, RouteHandler> = {
   ),
 };
 
-async function dispatchRankRoute(request: Request, env: Env, db: RankDb, path: string, method: string, json: RankJson): Promise<Response | null> {
+/** Cada sala guarda a própria cópia da mesa: apaga essa cópia e devolve os códigos apagados (sala em uso fica). */
+export async function forgetRooms(env: Env, codes: string[]): Promise<string[]> {
+  const forgotten: string[] = [];
+  for (let i = 0; i < codes.length; i += 20) {
+    const group = codes.slice(i, i + 20).map((code) =>
+      env.ROOM.get(env.ROOM.idFromName(code)).fetch(new Request("https://room.internal/forget", { method: "POST" })),
+    );
+    const results = await Promise.allSettled(group);
+    results.forEach((r, n) => {
+      if (r.status === "fulfilled" && r.value.ok) forgotten.push(codes[i + n]!);
+    });
+    const failed = results.filter((r) => r.status === "rejected").length;
+    if (failed > 0) console.warn(`forget room failed for ${failed} rooms`);
+  }
+  return forgotten;
+}
+
+type Background = (work: Promise<unknown>) => void;
+
+async function dispatchRankRoute(request: Request, env: Env, db: RankDb, path: string, method: string, json: RankJson, background: Background): Promise<Response | null> {
   const ctx: RouteCtx = { request, db, json, token: bearerToken(request.headers.get("authorization")) };
   const pushConfig = pushConfigFromEnv(env);
   const common = { db, method, path, token: ctx.token, readBody: () => request.json() };
-  const admin = await handleAdminApi({ ...common, access: adminAccessFromEnv(env), searchParams: new URL(request.url).searchParams });
+  const access = adminAccessFromEnv(env);
+  const account = await handleAccountApi({ ...common, access, mail: mailConfigFromEnv(env), background, onRoomsCleared: (codes) => background(forgetRooms(env, codes)) });
+  if (account) return json(account.body, account.status);
+  const admin = await handleAdminApi({ ...common, access, searchParams: new URL(request.url).searchParams });
   if (admin) return json(admin.body, admin.status);
   const push = await handlePushApi({ ...common, config: pushConfig });
   if (push) return json(push.body, push.status);
@@ -108,7 +132,7 @@ async function dispatchRankRoute(request: Request, env: Env, db: RankDb, path: s
   return null;
 }
 
-export async function handleRankApi(request: Request, env: Env, path: string, method: string): Promise<Response | null> {
+export async function handleRankApi(request: Request, env: Env, path: string, method: string, background: Background): Promise<Response | null> {
   if (!path.startsWith("/api/rank")) return null;
 
   const headers = {
@@ -124,7 +148,7 @@ export async function handleRankApi(request: Request, env: Env, path: string, me
   }
 
   try {
-    const handled = await dispatchRankRoute(request, env, db, path, method, json);
+    const handled = await dispatchRankRoute(request, env, db, path, method, json, background);
     if (handled) return handled;
   } catch (err: any) {
     return json({ message: err?.message || "Invalid input" }, 400);

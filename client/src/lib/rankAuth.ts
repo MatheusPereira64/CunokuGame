@@ -177,6 +177,44 @@ export async function loginRankAccount(input: {
   return openRankSession("/api/rank/login", input);
 }
 
+/** Se o servidor envia o código de recuperação por e-mail; sem rede ou sem o serviço, false. */
+export async function fetchPasswordResetAvailable(): Promise<boolean> {
+  try {
+    const res = await fetch(apiUrl("/api/rank/account/options"));
+    if (!res.ok) return false;
+    return (await parseJson<{ passwordReset?: boolean }>(res)).passwordReset === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Pede o código por e-mail. O servidor responde igual mesmo se não houver conta com ele. */
+export async function requestRankPasswordReset(email: string, language: string): Promise<void> {
+  const res = await fetch(apiUrl("/api/rank/account/forgot"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, language }),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+}
+
+/** Cria a senha nova com o código recebido e já entra na conta. */
+export async function resetRankPassword(input: { email: string; code: string; password: string }): Promise<PublicRankProfile> {
+  return openRankSession("/api/rank/account/reset", input);
+}
+
+/** Exclui a conta no servidor e a esquece neste aparelho. */
+export async function deleteRankAccount(input: { email?: string; password?: string; nickname?: string }): Promise<void> {
+  const token = getRankToken();
+  const res = await fetch(apiUrl("/api/rank/account/delete"), {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  forgetSavedAccount((await parseJson<{ playerId: string }>(res)).playerId);
+}
+
 export async function fetchRankMe(): Promise<PublicRankProfile | null> {
   const token = getRankToken();
   if (!token) return null;

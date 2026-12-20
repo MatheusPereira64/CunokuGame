@@ -228,6 +228,38 @@ export const api = {
       },
     },
   },
+  /** Excluir a conta e trocar a senha esquecida */
+  account: {
+    /** Diz se o servidor envia e-mail: sem isso o jogo não mostra "Esqueci a senha" */
+    options: { method: 'GET' as const, path: '/api/rank/account/options' },
+    /** Com sessão: senha (ou o @usuário, em conta antiga). Sem sessão: e-mail e senha */
+    remove: {
+      method: 'POST' as const,
+      path: '/api/rank/account/delete',
+      input: z.object({
+        email: z.string().max(254).optional(),
+        password: z.string().max(128).optional(),
+        nickname: z.string().max(32).optional(),
+      }),
+    },
+    forgot: {
+      method: 'POST' as const,
+      path: '/api/rank/account/forgot',
+      input: z.object({
+        email: z.string().max(254),
+        language: z.enum(["pt", "es", "en"]).default("pt"),
+      }),
+    },
+    reset: {
+      method: 'POST' as const,
+      path: '/api/rank/account/reset',
+      input: z.object({
+        email: z.string().max(254),
+        code: z.string().max(12),
+        password: z.string().max(128),
+      }),
+    },
+  },
   rank: {
     register: {
       method: 'POST' as const,

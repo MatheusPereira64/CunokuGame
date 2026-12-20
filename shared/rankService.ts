@@ -89,7 +89,7 @@ async function listLeaderboardRows(db: any, limit: number): Promise<RankPlayer[]
   return rows;
 }
 
-type AuthResult = { token: string; profile: PublicRankProfile } | { error: string; status: number };
+export type AuthResult = { token: string; profile: PublicRankProfile } | { error: string; status: number };
 
 /** Violação de UNIQUE do Postgres (duas contas criadas ao mesmo tempo com o mesmo dado). */
 function isUniqueViolation(err: unknown): boolean {
@@ -101,6 +101,19 @@ async function openSession(db: any, playerId: string): Promise<string> {
   const token = randomHex(32);
   await db.insert(rankSessions).values({ tokenHash: await hashToken(token), playerId });
   return token;
+}
+
+/** Abre uma sessão para uma conta já conferida (senha certa ou código de recuperação). */
+export async function startAccountSession(db: any, row: RankPlayer): Promise<{ token: string; profile: PublicRankProfile }> {
+  const token = await openSession(db, row.id);
+  const position = await findPosition(db, row.id);
+  return { token, profile: toPublic(row, position, { includeProgress: true }) };
+}
+
+/** Conta dona do e-mail digitado; null se ele for inválido ou não tiver conta. */
+export async function findAccountByEmail(db: any, rawEmail: string): Promise<RankPlayer | null> {
+  const email = normalizeEmail(rawEmail);
+  return email ? emailOwner(db, email) : null;
 }
 
 async function emailOwner(db: any, email: string): Promise<RankPlayer | null> {
@@ -162,9 +175,7 @@ export async function loginRankPlayer(db: any, input: { email: string; password:
   const ok = await verifyPin(input.password, row.passwordSalt, row.passwordHash);
   if (!ok) return { error: "invalid_credentials", status: 401 };
 
-  const token = await openSession(db, row.id);
-  const position = await findPosition(db, row.id);
-  return { token, profile: toPublic(row, position, { includeProgress: true }) };
+  return startAccountSession(db, row);
 }
 
 /** Conta antiga, ainda logada neste aparelho, ganha e-mail e senha e mantém vitórias e conquistas. */

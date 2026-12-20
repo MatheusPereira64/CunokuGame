@@ -270,7 +270,8 @@ export async function recordFinishedMatch(
 
   const summaries = await store.getAccountSummaries(eligible.map((e) => e.rankPlayerId));
   const rows = await Promise.all(
-    eligible.map(async ({ player, rankPlayerId }) => {
+    // Conta excluída no meio da partida: o resultado dela não é gravado
+    eligible.filter((e) => summaries.has(e.rankPlayerId)).map(async ({ player, rankPlayerId }) => {
       const today = await store.getPlayerResults(rankPlayerId, { kind: "online", day: base.day });
       const scored = today.filter((r) => r.points > 0).length;
       const won = state.winnerId === player.id;

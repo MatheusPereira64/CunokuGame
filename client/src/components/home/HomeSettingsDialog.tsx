@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Accessibility, ArrowLeft, Download, Settings, Volume2 } from "lucide-react";
+import { useLocation } from "wouter";
+import { Accessibility, ArrowLeft, Download, Settings, ShieldCheck, Volume2 } from "lucide-react";
 import { AccessibilityOptions } from "@/components/AccessibilityOptions";
 import { Button } from "@/components/Button";
 import { useInstallPrompt } from "@/components/InstallAppButton";
@@ -15,6 +16,7 @@ type SettingsPage = "menu" | "sound" | "a11y";
 /** Engrenagem do menu inicial: cada opção abre o próprio submenu dentro da mesma janela. */
 export function HomeSettingsDialog({ compact }: { compact: boolean }) {
   const { t } = useI18n();
+  const [, setLocation] = useLocation();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<SettingsPage>("menu");
   const { available: canInstall, install } = useInstallPrompt();
@@ -61,6 +63,7 @@ export function HomeSettingsDialog({ compact }: { compact: boolean }) {
             {canInstall && (
               <MenuRow compact={compact} icon={Download} label={t("install.addToHome")} onClick={() => void install()} />
             )}
+            <MenuRow compact={compact} icon={ShieldCheck} label={t("privacy.title")} onClick={() => setLocation("/privacidade")} />
             <p className="pt-2 text-center text-xs text-gray-500">
               {t("menu.copyright")}
               <br />

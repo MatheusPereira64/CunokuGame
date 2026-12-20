@@ -29,6 +29,8 @@ import { ensureRankSchema } from "./rankEnsure";
 import { handleFriendsApi } from "@shared/friendsApi";
 import { handleClubsApi } from "@shared/clubsApi";
 import { handleAdminApi } from "@shared/adminApi";
+import { handleAccountApi } from "@shared/accountApi";
+import { mailConfigFromEnv } from "@shared/mail";
 import { adminAccessFromEnv } from "@shared/adminService";
 import { handlePushApi } from "@shared/pushApi";
 import { WS_REPLACED_CODE } from "@shared/roomCode";
@@ -203,7 +205,7 @@ export function registerRoutes(
   });
 
   // Amigos entre contas e presença online (mesma lógica do Worker, em shared/friendsApi)
-  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|club(\/[a-z]+)?|presence|push\/[a-z]+|admin\/[a-z]+)$/, async (req, res) => {
+  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|club(\/[a-z]+)?|presence|push\/[a-z]+|admin\/[a-z]+|account\/[a-z]+)$/, async (req, res) => {
     try {
       const db = await ensureRankSchema();
       if (!db) return res.status(503).json({ message: "Database unavailable" });
@@ -215,8 +217,11 @@ export function registerRoutes(
         readBody: async () => req.body,
       };
       const searchParams = new URLSearchParams(req.originalUrl.split("?")[1] ?? "");
+      const access = adminAccessFromEnv({ ADMIN_PLAYER_IDS: process.env.ADMIN_PLAYER_IDS, ADMIN_EMAILS: process.env.ADMIN_EMAILS });
+      const mail = mailConfigFromEnv({ BREVO_API_KEY: process.env.BREVO_API_KEY, MAIL_FROM: process.env.MAIL_FROM });
       const out =
-        (await handleAdminApi({ ...common, access: adminAccessFromEnv({ ADMIN_PLAYER_IDS: process.env.ADMIN_PLAYER_IDS, ADMIN_EMAILS: process.env.ADMIN_EMAILS }), searchParams })) ??
+        (await handleAccountApi({ ...common, access, mail, background: (work) => void work })) ??
+        (await handleAdminApi({ ...common, access, searchParams })) ??
         (await handlePushApi({ ...common, config: pushConfig })) ??
         (await handleClubsApi({ ...common, getWeekResults: (week) => competitionStore.getResultsForWeek(week) })) ??
         (await handleFriendsApi({

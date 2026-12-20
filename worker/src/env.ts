@@ -17,4 +17,7 @@ export type Env = {
   ADMIN_PLAYER_IDS?: string;
   /** E-mails (separados por vírgula) das contas que veem o painel /admin */
   ADMIN_EMAILS?: string;
+  /** Recuperação de senha: chave da Brevo e endereço que envia (secrets). Sem as duas, fica desligada. */
+  BREVO_API_KEY?: string;
+  MAIL_FROM?: string;
 };

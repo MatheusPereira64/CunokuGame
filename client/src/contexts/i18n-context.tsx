@@ -376,7 +376,7 @@ function getTranslations(lang: Language): Record<string, string> {
       "rank.emailPlaceholder": "voce@email.com",
       "rank.password": "Senha", // NOSONAR: rótulo do campo, não é uma senha
       "rank.passwordPlaceholder": "mínimo 8 caracteres",
-      "rank.registerHint": "Depois de criar a conta você escolhe seu nome de usuário. Guarde a senha: ainda não há recuperação.",
+      "rank.registerHint": "Depois de criar a conta você escolhe seu nome de usuário.",
       "rank.error.email": "Digite um e-mail válido",
       "rank.error.password": "A senha precisa ter de 8 a 128 caracteres",
       "rank.error.emailTaken": "Já existe uma conta com esse e-mail. Use Entrar.",
@@ -1038,7 +1038,7 @@ function getTranslations(lang: Language): Record<string, string> {
       "rank.emailPlaceholder": "tu@correo.com",
       "rank.password": "Contraseña", // NOSONAR: rótulo do campo, não é uma senha
       "rank.passwordPlaceholder": "mínimo 8 caracteres",
-      "rank.registerHint": "Después de crear la cuenta eliges tu nombre de usuario. Guarda la contraseña: aún no hay recuperación.",
+      "rank.registerHint": "Después de crear la cuenta eliges tu nombre de usuario.",
       "rank.error.email": "Escribe un correo válido",
       "rank.error.password": "La contraseña debe tener de 8 a 128 caracteres",
       "rank.error.emailTaken": "Ya existe una cuenta con ese correo. Usa Entrar.",
@@ -1700,7 +1700,7 @@ function getTranslations(lang: Language): Record<string, string> {
       "rank.emailPlaceholder": "you@email.com",
       "rank.password": "Password", // NOSONAR: rótulo do campo, não é uma senha
       "rank.passwordPlaceholder": "at least 8 characters",
-      "rank.registerHint": "You pick your username after creating the account. Keep your password safe: there is no recovery yet.",
+      "rank.registerHint": "You pick your username after creating the account.",
       "rank.error.email": "Enter a valid email",
       "rank.error.password": "Password must be 8 to 128 characters",
       "rank.error.emailTaken": "An account with this email already exists. Use Sign in.",

@@ -121,13 +121,13 @@ const API_ROUTES: Record<string, ApiHandler> = {
     json(await getLeagueStandings(createCompetitionStore(env), bearerToken(request.headers.get("authorization"))), 200, request),
 };
 
-async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
+async function handleApi(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const path = url.pathname;
   const method = request.method.toUpperCase();
 
   if (method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request) });
 
-  const rankRes = await handleRankApi(request, env, path, method);
+  const rankRes = await handleRankApi(request, env, path, method, (work) => ctx.waitUntil(work));
   if (rankRes) return rankRes;
 
   const readRes = await handleReadApi(request, env, url, path, method);
@@ -140,12 +140,12 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     // WebSocket → Durable Object da sala (?code=XXXX)
     if (url.pathname === "/ws" || url.pathname.startsWith("/ws/")) {
-      // Só conexões de jogo passam daqui: a rota interna da sala (/init) não pode ser chamada de fora
+      // Só conexões de jogo passam daqui: as rotas internas da sala (/init, /forget) não podem ser chamadas de fora
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return new Response("Expected WebSocket", { status: 426 });
       }
@@ -164,7 +164,7 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/")) {
-      return handleApi(request, env, url);
+      return handleApi(request, env, url, ctx);
     }
 
     // Static assets (SPA)

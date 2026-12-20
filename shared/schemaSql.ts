@@ -3,6 +3,7 @@ import { METRICS_TABLE_SQL } from "./metrics";
 import { FRIENDS_TABLES_SQL } from "./friendsService";
 import { CLUBS_TABLES_SQL } from "./clubsService";
 import { PUSH_TABLES_SQL } from "./push/pushStore";
+import { PASSWORD_RESETS_TABLE_SQL } from "./accountService";
 
 /** Tabela das salas; o servidor Node e o Worker criam igual. */
 export const CREATE_ROOMS_TABLE: SQL = sql`
@@ -70,6 +71,8 @@ export const RANK_SCHEMA_STATEMENTS: readonly SQL[] = [
   ...PUSH_TABLES_SQL,
   // Clubes: grupos que somam os pontos da liga
   ...CLUBS_TABLES_SQL,
+  // Códigos para trocar a senha esquecida
+  PASSWORD_RESETS_TABLE_SQL,
 ];
 
 /** Roda as instruções em sequência (cada uma depende da anterior). */

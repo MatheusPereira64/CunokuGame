@@ -1,0 +1,36 @@
+name: 🛡️ Privacidade e dados
+description: Dúvida ou pedido sobre seus dados / Privacy questions and requests
+title: "[Privacidade] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Esta página é pública.** Não escreva e-mail, senha, código de recuperação nem dados de outras pessoas.
+
+        Para apagar sua conta agora, use [Excluir conta](https://cunoku.cunokugame.workers.dev/excluir-conta).
+
+        **This page is public.** Don't write emails, passwords, recovery codes or other people's data.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Sobre o que é? / What is it about?
+      options:
+        - Dúvida / Question
+        - Ver ou receber meus dados / See or receive my data
+        - Corrigir um dado / Correct my data
+        - Apagar dados / Erase data
+        - Conta de uma criança / A child's account
+    validations:
+      required: true
+  - type: input
+    id: username
+    attributes:
+      label: Nome de usuário no jogo, se tiver / In-game username, if any
+      description: O @nome já é público no ranking. / Your @name is already public in the ranking.
+  - type: textarea
+    id: request
+    attributes:
+      label: Seu pedido / Your request
+    validations:
+      required: true

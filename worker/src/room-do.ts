@@ -238,6 +238,15 @@ export class RoomDurableObject extends DurableObject<Env> {
       return new Response("ok");
     }
 
+    // Conta excluída ou mesa antiga: some a cópia daqui. Com alguém na sala, a mesa ainda está em uso
+    if (request.method === "POST" && url.pathname.endsWith("/forget")) {
+      if (this.ctx.getWebSockets().length > 0) return new Response("in use", { status: 409 });
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.deleteAll();
+      this.session = createEmptySession();
+      return new Response("ok");
+    }
+
     const code =
       url.searchParams.get("code") ||
       url.pathname.split("/").filter(Boolean).pop() ||
