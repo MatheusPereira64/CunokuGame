@@ -145,6 +145,10 @@ export default {
 
     // WebSocket → Durable Object da sala (?code=XXXX)
     if (url.pathname === "/ws" || url.pathname.startsWith("/ws/")) {
+      // Só conexões de jogo passam daqui: a rota interna da sala (/init) não pode ser chamada de fora
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("Expected WebSocket", { status: 426 });
+      }
       const code =
         url.searchParams.get("code") ||
         url.pathname.replace(/^\/ws\/?/, "").split("/")[0] ||
