@@ -196,3 +196,34 @@ describe("bot difícil lembra o que viu dos oponentes", () => {
     expect(declares(seen, "hard")).toBeLessThan(declares(unseen, "hard"));
   });
 });
+
+describe("alvo dos poderes", () => {
+  const rivals = (hands: number[][], known: number[] = []) => ["voce", "b2", "b3"].map((id, i) => player(id, hands[i], known));
+  const targets = (s: GameState, tries = 300) => {
+    const count: Record<string, number> = {};
+    for (let i = 0; i < tries; i++) {
+      const action = decideBotTurn(s, 0, "hard");
+      const id = "targetPlayerId" in action ? action.targetPlayerId! : action.type;
+      count[id] = (count[id] ?? 0) + 1;
+    }
+    return count;
+  };
+  const withDrawn = (rank: Card["rank"], value: number, others: Player[], patch: Partial<GameState> = {}) =>
+    state(player("bot", [1, 1, 1, 1], [0, 1, 2, 3]), { turnPhase: "action", drawnCard: card(rank, value, "drawn"), ...patch }, others);
+
+  it.each([["Q", 12], ["K", 13], ["5", 5], ["A", 1]] as const)("%s: com oponentes empatados, qualquer um pode ser o alvo", (rank, value) => {
+    const tied = [[9, 9, 9, 9], [9, 9, 9, 9], [9, 9, 9, 9]];
+    const count = targets(withDrawn(rank, value, rivals(tied, [0])));
+    expect(Object.keys(count).sort()).toEqual(["b2", "b3", "voce"]);
+    for (const n of Object.values(count)) expect(n).toBeGreaterThan(50);
+  });
+
+  it("Rainha: quem tem menos cartas continua sendo o alvo, e mão cheia nunca é", () => {
+    expect(targets(withDrawn("Q", 12, rivals([[9, 9, 9, 9], [9, 9, 9], [9, 9, 9, 9]])), 30)).toEqual({ b2: 30 });
+  });
+
+  it("partida com seed repete o mesmo alvo", () => {
+    const s = withDrawn("Q", 12, rivals([[9, 9], [9, 9], [9, 9]]), { seed: "diario" });
+    expect(Object.keys(targets(s, 30))).toHaveLength(1);
+  });
+});

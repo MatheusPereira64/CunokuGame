@@ -1,4 +1,4 @@
-import type { Card, GameAction, GameState } from "./schema";
+import type { Card, GameAction, GameState, Player } from "./schema";
 import { HAND_LIMIT, isSealed, replaceableIndexes } from "./cardPowers";
 import { stateRandom } from "./seededRandom";
 import { powerEnabled, type PowerGroup } from "./roomRules";
@@ -16,22 +16,32 @@ export function knowsOwnCard(state: GameState, playerIndex: number, index: numbe
  */
 export type BotDifficulty = "easy" | "medium" | "hard";
 
+/**
+ * Oponente de maior nota. No empate, sorteia: escolher o primeiro da lista fazia os bots
+ * mirarem sempre na mesma cadeira, que nas partidas offline é a do jogador.
+ */
+function pickTarget(state: GameState, playerIndex: number, salt: string, score: (p: Player) => number | null): string | null {
+  let best = -Infinity;
+  let tied: string[] = [];
+  state.players.forEach((p, i) => {
+    const value = i === playerIndex ? null : score(p);
+    if (value === null || value < best) return;
+    if (value > best) tied = [];
+    best = value;
+    tied.push(p.id);
+  });
+  if (tied.length <= 1) return tied[0] ?? null;
+  return tied[Math.floor(stateRandom(state, salt)() * tied.length)];
+}
+
 /** Vento vale a pena contra quem mais conhece a própria mão. */
 function pickWindTarget(state: GameState, playerIndex: number): string | null {
-  let best: { id: string; known: number } | null = null;
-  state.players.forEach((p, i) => {
-    if (i === playerIndex) return;
-    const known = Object.values(p.knownCards).filter(Boolean).length;
-    if (known > 0 && (!best || known > best.known)) best = { id: p.id, known };
-  });
-  return (best as { id: string; known: number } | null)?.id ?? null;
+  return pickTarget(state, playerIndex, "wind", (p) => Object.values(p.knownCards).filter(Boolean).length || null);
 }
 
 /** Rainha: mira quem tem menos cartas, porque quem chegou ao limite não compra mais. */
 function pickQueenTarget(state: GameState, playerIndex: number): string | null {
-  const others = state.players.filter((p, i) => i !== playerIndex && p.hand.length < HAND_LIMIT);
-  if (others.length === 0) return null;
-  return others.reduce((fewest, p) => (p.hand.length < fewest.hand.length ? p : fewest), others[0]).id;
+  return pickTarget(state, playerIndex, "queen", (p) => (p.hand.length < HAND_LIMIT ? -p.hand.length : null));
 }
 
 /** Valete obriga a substituir: escolhe a pior carta conhecida ou a primeira livre. */
@@ -263,13 +273,7 @@ function smartSwapAction(state: GameState, playerIndex: number, knownCards: { id
 /** Oponente mais perigoso: o de menor estimativa de pontos pelo que o bot sabe. */
 function mostDangerousRival(state: GameState, playerIndex: number): string | null {
   const viewerId = state.players[playerIndex].id;
-  let best: { id: string; estimate: number } | null = null;
-  state.players.forEach((p, i) => {
-    if (i === playerIndex) return;
-    const estimate = opponentEstimate(state, viewerId, p.id);
-    if (!best || estimate < best.estimate) best = { id: p.id, estimate };
-  });
-  return (best as { id: string } | null)?.id ?? null;
+  return pickTarget(state, playerIndex, "rival", (p) => -opponentEstimate(state, viewerId, p.id));
 }
 
 /** 5 e 6: espia uma carta ainda desconhecida do rival mais perigoso. */
@@ -289,13 +293,7 @@ function peekRivalAction(state: GameState, playerIndex: number): GameAction | nu
 function kingAction(state: GameState, playerIndex: number): GameAction | null {
   if (state.drawnCard!.rank !== "K" || state.drawnFromDiscard) return null;
   const viewerId = state.players[playerIndex].id;
-  let best: { id: string; unseen: number } | null = null;
-  state.players.forEach((p, i) => {
-    if (i === playerIndex) return;
-    const unseen = p.hand.length - seenCardsOf(state, viewerId, p.id).length;
-    if (unseen > 0 && (!best || unseen > best.unseen)) best = { id: p.id, unseen };
-  });
-  const target = (best as { id: string } | null)?.id;
+  const target = pickTarget(state, playerIndex, "king", (p) => p.hand.length - seenCardsOf(state, viewerId, p.id).length || null);
   return target ? { type: "use_ability", ability: "king", targetPlayerId: target } : null;
 }
 
