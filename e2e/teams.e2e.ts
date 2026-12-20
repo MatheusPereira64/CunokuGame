@@ -8,7 +8,7 @@ test("2 contra 2 contra bots: equipes na mesa, resultado por dupla e desafios da
   await page.goto("/");
   await dismissOverlays(page);
   await page.getByRole("button", { name: "Jogar Contra Bots" }).click();
-  await page.getByPlaceholder("Digite seu nome...").fill("Ana");
+  await page.getByLabel("Seu nome (opcional)").fill("Ana");
   await page.locator("#botCount").click();
   await page.getByRole("option", { name: "3 Bots" }).click();
   await page.getByRole("button", { name: /Regras padrão/ }).click();

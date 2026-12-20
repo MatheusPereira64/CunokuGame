@@ -17,13 +17,13 @@ import {
 } from "@/lib/gameServer";
 import { clearActiveSession, loadActiveSession, rememberOnlineRoom, type ActiveSession } from "@/lib/activeSession";
 import { clearOfflineResume, loadOfflineResume, restoreOfflineResume, type OfflineResume } from "@/lib/offlineResume";
+import { nameOrNickname } from "@/lib/nickname";
 import { cn } from "@/lib/utils";
 
 type Props = {
   name: string;
   menuBtnClass: string;
   menuIconClass: string;
-  onNeedName?: () => void;
 };
 
 type QueueResponse = {
@@ -37,8 +37,8 @@ type QueueResponse = {
   secondsLeft?: number;
 };
 
-export function HomeFeatures({ name, menuBtnClass, menuIconClass, onNeedName }: Props) {
-  const { t } = useI18n();
+export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
+  const { t, language } = useI18n();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [session, setSession] = useState<ActiveSession | null>(null);
@@ -93,13 +93,7 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass, onNeedName }: 
   };
 
   const startQueue = async () => {
-    const playerName = name.trim();
-    if (!playerName) {
-      toast({ title: t("queue.needName"), variant: "destructive" });
-      onNeedName?.();
-      setQueueOpen(false);
-      return;
-    }
+    const playerName = nameOrNickname(name, language);
     useCloud();
     cancelRef.current = false;
     setSearching(true);

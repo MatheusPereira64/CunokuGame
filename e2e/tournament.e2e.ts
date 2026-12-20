@@ -8,7 +8,7 @@ test("torneio contra bots: regras escolhidas, pontos somados e próxima partida"
   await page.goto("/");
   await dismissOverlays(page);
   await page.getByRole("button", { name: "Jogar Contra Bots" }).click();
-  await page.getByPlaceholder("Digite seu nome...").fill("Ana");
+  await page.getByLabel("Seu nome (opcional)").fill("Ana");
 
   // Regras: 1 rodada final, torneio até 50 e sem o Rei
   await page.getByRole("button", { name: /Regras padrão/ }).click();

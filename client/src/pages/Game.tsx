@@ -418,10 +418,11 @@ export default function Game() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [privateReveal]);
 
-  // Bot raro, épico ou lendário na mesa: avisa uma vez por partida, do mais raro
+  // Bot raro, épico ou lendário na mesa: avisa uma vez por partida, do mais raro.
+  // No tutorial não: o aviso cobria a primeira instrução
   const specialBot = specialBotOf(gameState?.players);
   useEffect(() => {
-    if (!specialBot) return;
+    if (!specialBot || inTutorial) return;
     const key = `bots_announced_${playerId}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");

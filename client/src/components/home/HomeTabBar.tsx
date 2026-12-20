@@ -1,4 +1,4 @@
-import { ArrowDown, House, Library, UserRound, Users, type LucideIcon } from "lucide-react";
+import { House, Library, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/contexts/i18n-context";
 import type { HomeTab } from "@/hooks/use-home-tab";
 import { cn } from "@/lib/utils";
@@ -14,12 +14,10 @@ interface HomeTabBarProps {
   tab: HomeTab;
   onChange: (tab: HomeTab) => void;
   compact: boolean;
-  /** Quem tentou jogar sem nome: aponta a aba Perfil */
-  nameHint: boolean;
 }
 
 /** Abas fixas embaixo do menu inicial, como num app. */
-export function HomeTabBar({ tab, onChange, compact, nameHint }: HomeTabBarProps) {
+export function HomeTabBar({ tab, onChange, compact }: HomeTabBarProps) {
   const { t } = useI18n();
   return (
     <nav
@@ -35,17 +33,8 @@ export function HomeTabBar({ tab, onChange, compact, nameHint }: HomeTabBarProps
       >
         {TABS.map(({ id, icon: Icon }) => {
           const active = id === tab;
-          const hint = nameHint && id === "profile" && !active;
           return (
-            <div key={id} className="relative flex flex-1">
-              {hint && (
-                <div className="pointer-events-none absolute bottom-full right-1 mb-2 flex w-36 flex-col items-end">
-                  <span className="rounded-lg bg-amber-500 px-2 py-1 text-center text-xs font-semibold text-amber-950 shadow-md">
-                    {t("queue.nameHint")}
-                  </span>
-                  <ArrowDown className="mr-[calc(50%-0.875rem)] mt-0.5 h-7 w-7 animate-bounce text-amber-500 drop-shadow" />
-                </div>
-              )}
+            <div key={id} className="flex flex-1">
               <button
                 type="button"
                 aria-current={active ? "page" : undefined}
@@ -54,7 +43,6 @@ export function HomeTabBar({ tab, onChange, compact, nameHint }: HomeTabBarProps
                   "flex flex-1 items-center justify-center font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500",
                   compact ? "h-11 flex-row gap-1.5 text-xs" : "h-16 flex-col gap-0.5 text-[11px]",
                   active ? "text-indigo-900" : "text-stone-400 hover:text-indigo-700",
-                  hint && "animate-pulse text-amber-600",
                 )}
               >
                 <span

@@ -67,13 +67,11 @@ export function CollectionPage({ compact }: { compact: boolean }) {
 
 interface ProfilePageProps {
   compact: boolean;
-  /** Quem tentou jogar sem nome: o botão de editar pisca */
-  highlight: boolean;
   onSaved: (profile: PlayerProfile) => void;
 }
 
 /** Cartão do jogador com os números da conta; editar nome, ícone e conta abre o perfil completo. */
-export function ProfilePage({ compact, highlight, onSaved }: ProfilePageProps) {
+export function ProfilePage({ compact, onSaved }: ProfilePageProps) {
   const { t } = useI18n();
   const [profile, setProfile] = useState(loadProfile);
   const Icon = getProfileIcon(profile.iconId);
@@ -105,7 +103,7 @@ export function ProfilePage({ compact, highlight, onSaved }: ProfilePageProps) {
         trigger={
           <Button
             variant="primary"
-            className={cn("w-full", compact && "h-9 text-sm", highlight && "animate-pulse ring-4 ring-amber-400 ring-offset-2")}
+            className={cn("w-full", compact && "h-9 text-sm")}
           >
             <UserRound className="mr-2 h-5 w-5" aria-hidden /> {t("home.editProfile")}
           </Button>

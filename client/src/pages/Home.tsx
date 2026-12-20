@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/Button";
 import { useCreateRoom, useJoinRoom, fetchLanInfo } from "@/hooks/use-rooms";
 import { useToast } from "@/hooks/use-toast";
-import { Spade, Heart, Club, Diamond, ArrowRight, Gamepad2, Users, Bot, Languages, Wifi, Cloud, ArrowLeft, Eye } from "lucide-react";
+import { Spade, Heart, Club, Diamond, ArrowRight, Gamepad2, Users, Bot, Languages, Wifi, Cloud, ArrowLeft, Eye, GraduationCap } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,7 @@ import { DailyChallengeDialog } from "@/components/DailyChallengeDialog";
 import { useI18n, type Language } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait, unlockOrientation } from "@/hooks/use-landscape";
 import { cn, fit } from "@/lib/utils";
+import { nameOrNickname, suggestedNickname } from "@/lib/nickname";
 import { loadProfile, saveProfile } from "@/lib/playerProfile";
 import { fetchRankMe, isRankLoggedIn } from "@/lib/rankAuth";
 import { loadStyleStats, nameMirrorBots } from "@/lib/playStyle";
@@ -220,7 +221,8 @@ export default function Home() {
   const [networkChoice, setNetworkChoice] = useState<NetworkMode | null>(null);
   const [hostAddress, setHostAddress] = useState("");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [showNameHint, setShowNameHint] = useState(false);
+  /** Quem ainda não terminou nenhuma partida vê o tutorial em destaque, antes de tudo */
+  const [isNewPlayer] = useState(() => loadProfile().stats.gamesPlayed === 0);
   const [tab, setTab] = useHomeTab();
 
   useEffect(() => {
@@ -249,10 +251,14 @@ export default function Home() {
     setNetworkChoice(null);
   };
 
+  /** Um toque e já está na mesa: partida guiada contra um bot. */
+  const startTutorial = () =>
+    startOfflineBots({ name: nameOrNickname(name, language), rules: DEFAULT_RULES, botCount: 1, botDifficulty: "tutorial", setLocation, toast, t });
+
   const handleCreate = async () => {
-    if (!name) return toast({ title: t("error.nameRequired"), description: t("error.nameRequiredDesc"), variant: "destructive" });
+    const playerName = nameOrNickname(name, language);
     if (gameMode === "vs_bots") {
-      startOfflineBots({ name, rules: botRules, botCount, botDifficulty, setLocation, toast, t });
+      startOfflineBots({ name: playerName, rules: botRules, botCount, botDifficulty, setLocation, toast, t });
       return;
     }
     const mode: NetworkMode = networkChoice || "server";
@@ -260,14 +266,14 @@ export default function Home() {
     if (!ready) return;
     try {
       const result = await createRoom.mutateAsync({
-        name,
+        name: playerName,
         gameMode: "multiplayer",
         maxPlayers,
         botCount: includeBots ? botCount : 0,
         botDifficulty: includeBots ? botLevel(botDifficulty) : undefined,
       });
       sessionStorage.setItem(`player_${result.code}`, result.playerId);
-      sessionStorage.setItem(`playerName_${result.code}`, name);
+      sessionStorage.setItem(`playerName_${result.code}`, playerName);
       sessionStorage.setItem(`hostId_${result.code}`, result.playerId);
       setCreateDialogOpen(false);
       setLocation(`/game/${result.code}?player=${result.playerId}`);
@@ -287,13 +293,14 @@ export default function Home() {
   };
 
   const handleJoin = async () => {
-    if (!name || !roomCode) return toast({ title: t("error.missingDetails"), description: t("error.missingDetailsDesc"), variant: "destructive" });
+    if (!roomCode) return toast({ title: t("error.missingDetails"), description: t("error.missingDetailsDesc"), variant: "destructive" });
     if (!applyJoinNetwork()) return;
 
+    const playerName = nameOrNickname(name, language);
     try {
-      const result = await joinRoom.mutateAsync({ name, code: roomCode });
+      const result = await joinRoom.mutateAsync({ name: playerName, code: roomCode });
       sessionStorage.setItem(`player_${result.code}`, result.playerId);
-      sessionStorage.setItem(`playerName_${result.code}`, name);
+      sessionStorage.setItem(`playerName_${result.code}`, playerName);
       setLocation(`/game/${result.code}?player=${result.playerId}`);
     } catch (err: any) {
       toast({ title: t("error.generic"), description: err.message, variant: "destructive" });
@@ -361,10 +368,8 @@ export default function Home() {
       {tab === "profile" && (
         <ProfilePage
           compact={isLandscapeMenu}
-          highlight={showNameHint}
           onSaved={(p) => {
             if (p.displayName) setName(p.displayName);
-            if (p.displayName.trim()) setShowNameHint(false);
           }}
         />
       )}
@@ -407,6 +412,11 @@ export default function Home() {
         </div>
 
         <div className={cn("flex-1 min-w-0", fit(isLandscapeMenu, "grid grid-cols-2 gap-2", "grid gap-4 sm:gap-6"))}>
+          {isNewPlayer && (
+            <Button variant="primary" size="lg" className={cn(menuBtnClass, isLandscapeMenu && "col-span-2")} onClick={startTutorial}>
+              <GraduationCap className={menuIconClass} /> {t("menu.learn")}
+            </Button>
+          )}
           <Dialog
             open={createDialogOpen}
             onOpenChange={(open) => {
@@ -418,7 +428,7 @@ export default function Home() {
             }}
           >
             <DialogTrigger asChild>
-              <Button variant="primary" size="lg" className={menuBtnClass}>
+              <Button variant={isNewPlayer ? "secondary" : "primary"} size="lg" className={menuBtnClass}>
                 <Gamepad2 className={menuIconClass} /> {t("menu.createGame")}
               </Button>
             </DialogTrigger>
@@ -504,7 +514,7 @@ export default function Home() {
                     <Label htmlFor="hostName">{t("create.yourName")}</Label>
                     <Input 
                       id="hostName" 
-                      placeholder={t("create.namePlaceholder")} 
+                      placeholder={suggestedNickname(language)}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className={dialogInputClass}
@@ -668,7 +678,6 @@ export default function Home() {
             name={name}
             menuBtnClass={menuBtnClass}
             menuIconClass={menuIconClass}
-            onNeedName={() => setShowNameHint(true)}
           />
 
           <Dialog>
@@ -687,7 +696,7 @@ export default function Home() {
                   <Label htmlFor="botName">{t("bots.yourName")}</Label>
                   <Input 
                     id="botName" 
-                    placeholder={t("bots.namePlaceholder")} 
+                    placeholder={suggestedNickname(language)}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className={dialogInputClass}
@@ -806,7 +815,7 @@ export default function Home() {
                     <Label htmlFor="joinName">{t("join.yourName")}</Label>
                     <Input 
                       id="joinName" 
-                      placeholder={t("join.namePlaceholder")} 
+                      placeholder={suggestedNickname(language)}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className={dialogInputClass}
@@ -852,11 +861,11 @@ export default function Home() {
                   isLoading={joinRoom.isPending}
                 >
                   {t("join.joinRoom")} <ArrowRight className="ml-2 w-4 h-4" />
+                </Button>
+              )}
               <Button variant="ghost" className={cn("w-full text-indigo-800", fit(isLandscapeMenu, "h-8 text-xs", "-mt-2"))} onClick={handleWatch}>
                 <Eye className="mr-2 h-4 w-4" /> {t("watch.button")}
               </Button>
-                </Button>
-              )}
             </DialogContent>
           </Dialog>
 
@@ -878,7 +887,7 @@ export default function Home() {
         )}
       </motion.div>
       )}
-      <HomeTabBar tab={tab} onChange={setTab} compact={isLandscapeMenu} nameHint={showNameHint} />
+      <HomeTabBar tab={tab} onChange={setTab} compact={isLandscapeMenu} />
     </div>
   );
 }

@@ -8,7 +8,7 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
   await page.goto("/");
   await dismissOverlays(page);
   await page.getByRole("button", { name: "Jogar Contra Bots" }).click();
-  await page.getByPlaceholder("Digite seu nome...").fill("E2E");
+  await page.getByLabel("Seu nome (opcional)").fill("E2E");
   await page.getByRole("button", { name: "Iniciar Partida" }).click();
   await expect(page).toHaveURL(/\/game\/offline/);
 

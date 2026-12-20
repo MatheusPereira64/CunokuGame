@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useI18n } from "@/contexts/i18n-context";
 import { useJoinRoom } from "@/hooks/use-rooms";
 import { rememberOnlineRoom } from "@/lib/activeSession";
+import { nameOrNickname, suggestedNickname } from "@/lib/nickname";
 import { loadProfile } from "@/lib/playerProfile";
 import {
   DEFAULT_CLOUD_SERVER,
@@ -19,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 
 /** Página aberta por /join/:code (link de convite ou esquema cunoku://). */
 export default function JoinInvite({ code }: { code: string }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const joinRoom = useJoinRoom();
@@ -27,10 +28,7 @@ export default function JoinInvite({ code }: { code: string }) {
   const [name, setName] = useState(() => loadProfile().displayName);
 
   const join = async () => {
-    if (!name.trim()) {
-      toast({ title: t("error.nameRequired"), description: t("error.nameRequiredDesc"), variant: "destructive" });
-      return;
-    }
+    const playerName = nameOrNickname(name, language);
     if (isNativeApp()) {
       setServerBase(DEFAULT_CLOUD_SERVER);
     } else {
@@ -39,8 +37,8 @@ export default function JoinInvite({ code }: { code: string }) {
     setLanJoinUrl(null);
     setNetworkMode("server");
     try {
-      const result = await joinRoom.mutateAsync({ name: name.trim(), code: roomCode });
-      rememberOnlineRoom({ code: result.code, playerId: result.playerId, name: name.trim() });
+      const result = await joinRoom.mutateAsync({ name: playerName, code: roomCode });
+      rememberOnlineRoom({ code: result.code, playerId: result.playerId, name: playerName });
       setLocation(`/game/${result.code}?player=${result.playerId}`);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : t("error.generic");
@@ -59,7 +57,7 @@ export default function JoinInvite({ code }: { code: string }) {
             id="inviteName"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={t("join.namePlaceholder")}
+            placeholder={suggestedNickname(language)}
             className="text-lg py-6"
           />
         </div>

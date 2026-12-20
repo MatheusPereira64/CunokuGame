@@ -57,7 +57,7 @@ export async function createOnlineRoom(page: Page, name: string): Promise<string
 export async function joinRoom(page: Page, code: string, name: string) {
   await page.goto(`/join/${code}`);
   await dismissOverlays(page);
-  await page.getByPlaceholder("Digite seu nome...").fill(name);
+  await page.getByLabel("Seu nome (opcional)").fill(name);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.waitForURL(new RegExp(`/game/${code}`));
   await expect(page.getByText("Aguardando jogadores")).toBeVisible();

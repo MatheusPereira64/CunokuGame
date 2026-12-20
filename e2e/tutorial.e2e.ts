@@ -8,7 +8,7 @@ test("tutorial jogável guia as primeiras jogadas até o Cunoku", async ({ page 
   await page.goto("/");
   await dismissOverlays(page);
   await page.getByRole("button", { name: "Jogar Contra Bots" }).click();
-  await page.getByPlaceholder("Digite seu nome...").fill("Aluno");
+  await page.getByLabel("Seu nome (opcional)").fill("Aluno");
   await page.locator("#botDifficulty").click();
   await page.getByRole("option", { name: /Tutorial/ }).click();
   await page.getByRole("button", { name: "Iniciar Partida" }).click();

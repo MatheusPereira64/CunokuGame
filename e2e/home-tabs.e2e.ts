@@ -47,17 +47,15 @@ test("engrenagem do menu abre som e acessibilidade como submenus", async ({ page
   await expect(page.locator("html")).toHaveClass(/four-color/);
 });
 
-test("quem tenta jogar sem nome é levado ao perfil", async ({ page }) => {
+test("sem nome dá para jogar: o apelido sugerido vai para a mesa e fica salvo", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Fila rápida" }).click();
-  await page.getByRole("button", { name: "Entrar na fila" }).click();
-  await expect(page.getByText("Toque aqui para criar seu nome")).toBeVisible();
+  await page.getByRole("button", { name: "Jogar Contra Bots" }).click();
+  const nickname = (await page.getByLabel("Seu nome (opcional)").getAttribute("placeholder"))!;
+  expect(nickname).toMatch(/^\S+ \d{2}$/);
+  await page.getByRole("button", { name: "Iniciar Partida" }).click();
+  await expect(page).toHaveURL(/\/game\/offline/);
+  await expect(page.getByText(nickname, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
-  await tab(page, "Perfil").click();
-  await page.getByRole("button", { name: "Editar perfil e conta" }).click();
-  await page.getByLabel("Nome padrão").fill("Ana");
-  await page.getByRole("button", { name: "Salvar perfil" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByText("Ana", { exact: true })).toBeVisible();
-  await expect(page.getByText("Toque aqui para criar seu nome")).toHaveCount(0);
+  await page.goto("/?tab=profile");
+  await expect(page.getByText(nickname, { exact: true })).toBeVisible();
 });

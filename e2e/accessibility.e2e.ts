@@ -6,7 +6,7 @@ async function openBotsDialog(page: import("@playwright/test").Page) {
   await page.goto("/");
   await dismissOverlays(page);
   await page.getByRole("button", { name: "Jogar Contra Bots" }).click();
-  await page.getByPlaceholder("Digite seu nome...").fill("E2E");
+  await page.getByLabel("Seu nome (opcional)").fill("E2E");
 }
 
 test("cartas com nome para leitor de tela, modo daltônico e menos movimento", async ({ page }) => {

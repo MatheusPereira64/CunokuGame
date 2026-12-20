@@ -26,7 +26,7 @@ test("depois da primeira visita, o site abre e joga contra bots sem internet", a
   await dismissOverlays(page);
 
   await page.getByRole("button", { name: "Jogar Contra Bots" }).click();
-  await page.getByPlaceholder("Digite seu nome...").fill("Sem rede");
+  await page.getByLabel("Seu nome (opcional)").fill("Sem rede");
   await page.getByRole("button", { name: "Iniciar Partida" }).click();
   await expect(page).toHaveURL(/\/game\/offline/);
 
