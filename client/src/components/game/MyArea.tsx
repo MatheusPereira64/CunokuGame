@@ -136,7 +136,8 @@ export function MyArea({ gameState, me, isMyTurn, phase, sendAction, registerCar
         className={cn(
           "flex items-end justify-center",
           isCompact
-            ? "gap-1 overflow-x-auto pb-0.5"
+            ? // A folga em cima é para o destaque da carta trocada não ser cortado pela rolagem
+              "-mx-1 -mt-3.5 gap-1 overflow-x-auto px-1 pb-0.5 pt-3.5"
             : useFanOverlap
               ? "gap-0"
               : "gap-3"
