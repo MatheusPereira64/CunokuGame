@@ -1,128 +1,206 @@
-import { motion } from "framer-motion";
-import { useEffect, useId, useMemo } from "react";
+import { motion, useReducedMotionConfig } from "framer-motion";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLatest } from "./useLatest";
 import { PlayingCard } from "../PlayingCard";
 import { useI18n } from "@/contexts/i18n-context";
 import { SWAP_COLORS } from "@/components/game/swapHighlight";
+import { holdSlot, releaseSlot, slotKey } from "./tableHold";
+import { arcControl, stillSwapFrame, swapFrame, swapLandsAt, swapLeavesAt, type CardBox } from "./swapMotion";
 import { SwapAnimationData, BaseAnimationProps, DEFAULT_DURATIONS, Position } from "./types";
 
 interface CardSwapAnimationProps extends BaseAnimationProps {
   data: SwapAnimationData;
+  playerId?: string;
 }
 
-const CARD_WIDTH = 48;
-const CARD_HEIGHT = 68;
-const FLIGHT_SECONDS = 1.3;
-const CURVE_STEPS = [0, 0.25, 0.5, 0.75, 1];
+/** Sem a carta na tela para medir, usa o tamanho das cartas dos assentos. */
+const FALLBACK = { width: 48, height: 68 };
 
-/** Curva de A até B; o sinal escolhe o lado, para as duas cartas não se cruzarem no mesmo traço. */
-function curveBetween(from: Position, to: Position, side: 1 | -1) {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const bend = Math.min(Math.hypot(dx, dy) * 0.28, 140) * side;
-  const length = Math.hypot(dx, dy) || 1;
-  const control = {
-    x: (from.x + to.x) / 2 - (dy / length) * bend,
-    y: (from.y + to.y) / 2 + (dx / length) * bend,
-  };
-  const pointAt = (t: number) => ({
-    x: (1 - t) ** 2 * from.x + 2 * (1 - t) * t * control.x + t ** 2 * to.x,
-    y: (1 - t) ** 2 * from.y + 2 * (1 - t) * t * control.y + t ** 2 * to.y,
-  });
-  return {
-    path: `M ${from.x} ${from.y} Q ${control.x} ${control.y} ${to.x} ${to.y}`,
-    xs: CURVE_STEPS.map((t) => pointAt(t).x - CARD_WIDTH / 2),
-    ys: CURVE_STEPS.map((t) => pointAt(t).y - CARD_HEIGHT / 2),
-  };
+/** Mede a carta na hora: a mão se rearruma no meio da jogada e a posição antiga erraria o lugar. */
+function measureCard(playerId: string, index: number, fallback: Position): CardBox {
+  const slot = document.querySelector(`[data-card-target="${CSS.escape(playerId)}:${index}"]`);
+  const rect = (slot?.querySelector('[role="img"]') ?? slot)?.getBoundingClientRect();
+  if (!rect?.width) return { ...fallback, ...FALLBACK };
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width: rect.width, height: rect.height };
+}
+
+/** O aviso da troca cobre a linha "Vez de…" da barra de cima, em vez de tapar metade dela. */
+function measureStatus() {
+  const rect = document.querySelector("[data-turn-status]")?.getBoundingClientRect();
+  if (!rect?.width) return { left: window.innerWidth / 2, top: 24, minWidth: 0, maxWidth: window.innerWidth * 0.9, bottom: 48 };
+  const center = rect.left + rect.width / 2;
+  const room = 2 * Math.min(window.innerWidth - 8 - center, center - 8);
+  return { left: center, top: rect.top + rect.height / 2, minWidth: rect.width + 8, maxWidth: room, bottom: rect.bottom };
 }
 
 /**
- * Mostra para onde cada carta foi: cada uma voa pelo próprio traço colorido, sempre de costas,
- * e chega com a mesma cor do destaque que fica na mesa depois da animação.
+ * Troca: cada carta levanta do lugar, voa pelo seu arco e pousa no lugar da outra, uma logo depois da outra.
+ * Durante o voo os dois lugares ficam vazios, na cor da carta que vai chegar, e a etiqueta diz de quem ela era.
+ * Ao pousar, a carta de verdade aparece no mesmo ponto, já com o destaque que continua na mesa.
  */
-export function CardSwapAnimation({ data, onComplete, duration = DEFAULT_DURATIONS.swap }: CardSwapAnimationProps) {
+export function CardSwapAnimation({ data, onComplete, duration = DEFAULT_DURATIONS.swap, playerId }: CardSwapAnimationProps) {
   const { t } = useI18n();
-  const markerId = useId().replaceAll(":", "");
-  const { player1Position, player2Position } = data;
-  const trails = useMemo(
-    () => [
-      { ...curveBetween(player1Position, player2Position, 1), color: SWAP_COLORS.toSecond },
-      { ...curveBetween(player2Position, player1Position, 1), color: SWAP_COLORS.toFirst },
-    ],
-    [player1Position, player2Position],
-  );
-
+  const still = useReducedMotionConfig() ?? false;
+  const { player1Id, player2Id, player1CardIndex, player2CardIndex } = data;
+  // Medidas antes de o destaque levantar as cartas da mesa
+  const [first] = useState(() => measureCard(player1Id, player1CardIndex, data.player1Position));
+  const [second] = useState(() => measureCard(player2Id, player2CardIndex, data.player2Position));
+  const [{ bottom: tableTop, ...status }] = useState(measureStatus);
+  // Carta voadora desenhada no maior tamanho e só reduzida: ampliar deixaria borrada
+  const size = { width: Math.max(first.width, second.width), height: Math.max(first.height, second.height) };
+  const cards = useRef<(HTMLDivElement | null)[]>([]);
+  const shadows = useRef<(HTMLDivElement | null)[]>([]);
+  const trails = useRef<(SVGPathElement | null)[]>([]);
+  const tags = useRef<(HTMLSpanElement | null)[]>([]);
+  const slots = useRef<(HTMLDivElement | null)[]>([]);
   const onCompleteRef = useLatest(onComplete);
-  useEffect(() => {
-    const timer = setTimeout(() => onCompleteRef.current(), duration);
-    return () => clearTimeout(timer);
-  }, [onCompleteRef, duration]);
+  const dataRef = useLatest(data);
+
+  const owner = (id: string, name: string) => (id === playerId ? t("waiting.you") : name);
+  const flights = [
+    { from: first, to: second, color: SWAP_COLORS.toSecond, owner: owner(player1Id, data.player1Name), number: player2CardIndex + 1 },
+    { from: second, to: first, color: SWAP_COLORS.toFirst, owner: owner(player2Id, data.player2Name), number: player1CardIndex + 1 },
+  ];
+
+  useLayoutEffect(() => {
+    // Destino de cada carta: a primeira vai para o lugar do segundo jogador
+    const targets = [
+      { id: player2Id, index: player2CardIndex, origin: first, fallback: second },
+      { id: player1Id, index: player1CardIndex, origin: second, fallback: first },
+    ];
+    const keys = targets.map((target) => slotKey(target.id, target.index));
+    keys.forEach((key) => holdSlot(key, duration + 500));
+    dataRef.current.onStart?.();
+
+    // O arco é escolhido uma vez: a mesa pode se mexer durante o voo, e trocar de lado no meio daria um salto
+    const reach = size.height / 2 + 10;
+    const limits = { top: tableTop + reach, bottom: window.innerHeight - reach };
+    const controls = targets.map((target) => arcControl(target.origin, target.fallback, limits));
+
+    const startedAt = performance.now();
+    let raf = 0;
+    // Só transform e opacity mudam: o celular move a carta sem redesenhar a mesa
+    const draw = () => {
+      const progress = Math.min(1, (performance.now() - startedAt) / duration);
+      targets.forEach((target, i) => {
+        const order = i as 0 | 1;
+        const to = measureCard(target.id, target.index, target.fallback);
+        const frame = still
+          ? stillSwapFrame(target.origin, to, progress, order)
+          : swapFrame(target.origin, to, progress, order, controls[i]);
+        const card = cards.current[i];
+        if (card) {
+          const scale = (frame.width / size.width) * frame.scale;
+          card.style.transform = `translate3d(${frame.x - size.width / 2}px, ${frame.y - size.height / 2}px, 0) rotate(${frame.rotate}deg) scale(${scale})`;
+          card.style.opacity = String(frame.opacity);
+          // O nome fica sempre do mesmo tamanho, abaixo da carta quando cabe na tela
+          const tag = tags.current[i];
+          const room = window.innerHeight - (frame.y + (size.height * scale) / 2) - 6;
+          const drop = Math.max(0, Math.min(18, room));
+          if (tag) tag.style.transform = `translate(-50%, ${drop / scale}px) scale(${1 / scale})`;
+        }
+        const shadow = shadows.current[i];
+        if (shadow) shadow.style.opacity = String(frame.air);
+        const trail = trails.current[i];
+        if (trail) {
+          const { x, y } = target.origin;
+          trail.setAttribute("d", `M ${x} ${y} Q ${frame.control.x} ${frame.control.y} ${to.x} ${to.y}`);
+          trail.style.strokeDasharray = `${frame.tail} 2`;
+          trail.style.strokeDashoffset = String(frame.tail - frame.travel);
+          trail.style.opacity = frame.tail > 0.01 ? "0.8" : "0";
+        }
+        const slot = slots.current[i];
+        // O lugar vazio aparece quando a outra carta sai dele
+        const emptied = (progress - swapLeavesAt((1 - i) as 0 | 1, still)) / 0.08;
+        if (slot) slot.style.opacity = progress >= swapLandsAt(order) ? "0" : String(Math.min(1, Math.max(0, emptied)));
+      });
+      if (progress < 1) raf = requestAnimationFrame(draw);
+    };
+    draw();
+
+    const timers = keys.map((key, i) => setTimeout(() => releaseSlot(key), duration * swapLandsAt(i as 0 | 1)));
+    timers.push(setTimeout(() => onCompleteRef.current(), duration));
+    return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+      keys.forEach(releaseSlot);
+    };
+  }, [duration, still, first, second, size.width, size.height, tableTop, player1Id, player2Id, player1CardIndex, player2CardIndex, dataRef, onCompleteRef]);
+
+  const label = (id: string, name: string, index: number) =>
+    id === playerId
+      ? t("game.swapMyCard", { card: String(index + 1) })
+      : t("game.swapCardOf", { card: String(index + 1), player: name });
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[9999] overflow-hidden">
-      <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <defs>
-          {trails.map((trail, i) => (
-            <marker key={i} id={`${markerId}-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill={trail.color} />
-            </marker>
-          ))}
-        </defs>
-        {trails.map((trail, i) => (
-          <motion.path
-            key={i}
-            d={trail.path}
-            fill="none"
-            stroke={trail.color}
-            strokeWidth={4}
-            strokeLinecap="round"
-            strokeDasharray="10 8"
-            markerEnd={`url(#${markerId}-${i})`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 1, 1, 0] }}
-            transition={{ duration: duration / 1000, times: [0, 0.1, 0.8, 1] }}
-          />
-        ))}
-      </svg>
-
-      {trails.map((trail, i) => (
-        <motion.div
+    <div className="fixed inset-0 pointer-events-none z-[9999] overflow-hidden" data-card-swap>
+      {flights.map(({ to, color, number }, i) => (
+        <div
           key={i}
-          className="absolute left-0 top-0 rounded-lg"
-          style={{ width: CARD_WIDTH, height: CARD_HEIGHT, boxShadow: `0 0 0 3px ${trail.color}, 0 10px 24px rgba(0,0,0,0.6)` }}
-          initial={{ x: trail.xs[0], y: trail.ys[0] }}
-          animate={{ x: trail.xs, y: trail.ys }}
-          transition={{ duration: FLIGHT_SECONDS, ease: "easeInOut" }}
+          ref={(el) => void (slots.current[i] = el)}
+          className="absolute rounded-lg border-2 border-dashed"
+          style={{ left: to.x - to.width / 2, top: to.y - to.height / 2, width: to.width, height: to.height, borderColor: color, backgroundColor: "rgba(0,0,0,0.45)", opacity: 0 }}
         >
-          <PlayingCard hidden animate={false} className="!h-full !w-full" />
-        </motion.div>
+          <span
+            className="absolute -top-2 left-1/2 flex h-5 min-w-5 -translate-x-1/2 items-center justify-center rounded-full px-1 text-[11px] font-black text-black shadow"
+            style={{ backgroundColor: color }}
+          >
+            {number}
+          </span>
+        </div>
       ))}
 
-      {[
-        { position: player1Position, number: data.player1CardIndex + 1, color: SWAP_COLORS.toFirst },
-        { position: player2Position, number: data.player2CardIndex + 1, color: SWAP_COLORS.toSecond },
-      ].map(({ position, number, color }) => (
+      {!still && (
+        <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
+          {flights.map(({ color }, i) => (
+            <path
+              key={i}
+              ref={(el) => void (trails.current[i] = el)}
+              pathLength={1}
+              fill="none"
+              stroke={color}
+              strokeWidth={4}
+              style={{ opacity: 0 }}
+            />
+          ))}
+        </svg>
+      )}
+
+      {flights.map(({ color, owner: name }, i) => (
         <div
-          key={number + color}
-          className="absolute flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-xs font-black text-black shadow-lg"
-          style={{ left: position.x, top: position.y, backgroundColor: color }}
+          key={i}
+          ref={(el) => void (cards.current[i] = el)}
+          className="absolute left-0 top-0 will-change-transform"
+          style={size}
         >
-          {number}
+          <div
+            ref={(el) => void (shadows.current[i] = el)}
+            className="absolute inset-0 rounded-lg"
+            style={{ boxShadow: "0 16px 26px 4px rgba(0,0,0,0.6)", opacity: 0 }}
+          />
+          <div className="absolute inset-0 rounded-lg" style={{ boxShadow: `0 0 0 3px ${color}, 0 0 14px 2px ${color}` }}>
+            <PlayingCard hidden animate={false} className="!h-full !w-full" />
+          </div>
+          <span
+            ref={(el) => void (tags.current[i] = el)}
+            className="absolute -bottom-1 left-1/2 max-w-[6.5rem] origin-bottom truncate rounded-full px-2 text-[11px] font-bold leading-[18px] text-black shadow"
+            style={{ backgroundColor: color }}
+          >
+            {name}
+          </span>
         </div>
       ))}
 
       <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="absolute left-1/2 top-3 max-w-[90vw] -translate-x-1/2 whitespace-nowrap rounded-full bg-black/80 px-4 py-1.5 text-center text-xs font-bold text-white shadow-lg sm:text-sm"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 1, 1, 0] }}
+        transition={{ duration: duration / 1000, times: [0, 0.08, 0.92, 1] }}
+        className="absolute -translate-x-1/2 -translate-y-1/2 truncate rounded-full border border-white/25 bg-neutral-950 px-4 py-1.5 text-center text-xs font-bold text-white shadow-lg lg:text-sm"
+        style={status}
       >
-        <span style={{ color: SWAP_COLORS.toSecond }}>
-          {t("game.swapCardOf", { card: String(data.player1CardIndex + 1), player: data.player1Name })}
-        </span>
+        <span style={{ color: SWAP_COLORS.toSecond }}>{label(player1Id, data.player1Name, player1CardIndex)}</span>
         <span className="mx-2">⇄</span>
-        <span style={{ color: SWAP_COLORS.toFirst }}>
-          {t("game.swapCardOf", { card: String(data.player2CardIndex + 1), player: data.player2Name })}
-        </span>
+        <span style={{ color: SWAP_COLORS.toFirst }}>{label(player2Id, data.player2Name, player2CardIndex)}</span>
       </motion.div>
     </div>
   );

@@ -268,6 +268,7 @@ function StatusLine({
     );
   return (
     <div
+      data-turn-status
       className={cn(
         "flex min-w-0 items-center rounded-full border border-yellow-500/40 bg-black/50",
         cx(isCompact, "gap-1.5 px-2 py-0.5", "gap-3 px-4 py-1")

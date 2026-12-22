@@ -230,6 +230,7 @@ export function useGameAnimations({
     player1CardIndex: number,
     player2IdArg: string,
     player2CardIndex: number,
+    onStart?: () => void,
     player1Card?: Card,
     player2Card?: Card
   ) => {
@@ -244,6 +245,7 @@ export function useGameAnimations({
       player2CardIndex,
       player2Card: player2Card ?? getPlayerCard(player2IdArg, player2CardIndex),
       player2Position: getCardPosition(player2IdArg, player2CardIndex),
+      onStart,
     };
 
     enqueue({

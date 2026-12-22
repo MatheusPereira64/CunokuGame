@@ -538,11 +538,18 @@ export default function Game() {
     const previous = lastSwapCount.current;
     lastSwapCount.current = count;
     if (previous === null || !swap || count === previous) return;
-    animateSwap(swap.player1Id, swap.player1CardIndex, swap.player2Id, swap.player2CardIndex);
-    audioManager.playSwap();
-    clearTimeout(swapHighlightTimer.current);
-    setSwapHighlights({ [swap.player2CardId]: "toSecond", [swap.player1CardId]: "toFirst" });
-    swapHighlightTimer.current = setTimeout(() => setSwapHighlights({}), SWAP_HIGHLIGHT_MS);
+    // Primeiro a carta do poder cai na pilha, depois a troca acontece. O som começa com o voo
+    afterPileLanding(() =>
+      animateSwap(swap.player1Id, swap.player1CardIndex, swap.player2Id, swap.player2CardIndex, () => {
+        audioManager.playSwap();
+        clearTimeout(swapHighlightTimer.current);
+        // O destaque entra com os lugares já vazios, senão pisca por baixo da carta que está saindo
+        swapHighlightTimer.current = setTimeout(() => {
+          setSwapHighlights({ [swap.player2CardId]: "toSecond", [swap.player1CardId]: "toFirst" });
+          swapHighlightTimer.current = setTimeout(() => setSwapHighlights({}), SWAP_HIGHLIGHT_MS);
+        }, 300);
+      }),
+    );
   }, [gameState, animateSwap]);
   useEffect(() => () => clearTimeout(swapHighlightTimer.current), []);
 

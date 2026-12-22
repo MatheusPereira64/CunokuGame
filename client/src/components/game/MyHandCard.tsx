@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { cn, fit } from "@/lib/utils";
 import { useI18n } from "@/contexts/i18n-context";
 import { ArrowUpDown, Lock } from "lucide-react";
+import { HELD_CLASS } from "@/components/animations/tableHold";
 import { swapCardStyle, type SwapHighlight } from "./swapHighlight";
 import { SwapBadge } from "./SwapBadge";
 
@@ -160,7 +161,7 @@ export function MyHandCard({
   const { t } = useI18n();
   return (
     <motion.div
-      className={cn("relative flex flex-col items-center group", c.dealClass, c.heldInvisible && "invisible", wrapperClass(layout, c.index))}
+      className={cn("relative flex flex-col items-center group", c.dealClass, c.heldInvisible && HELD_CLASS, wrapperClass(layout, c.index))}
       style={stackStyle(c, layout)}
       whileHover={c.canLift && !compact ? { y: -12 } : {}}
       onHoverStart={() => onHover(true)}

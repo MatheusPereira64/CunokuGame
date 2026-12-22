@@ -15,7 +15,7 @@ import { SwapBadge } from "./SwapBadge";
 import { seatDetail, seatDetailWithTeam } from "./helpers";
 import { useTargetingSpread } from "./targetingRules";
 import { isCardDealt, useDealProgress } from "@/components/animations/dealStore";
-import { slotKey, useTableHold } from "@/components/animations/tableHold";
+import { HELD_CLASS, slotKey, useTableHold } from "@/components/animations/tableHold";
 import { botProfileOf } from "@shared/botRoster";
 import { HeldCard } from "./HeldCard";
 
@@ -190,7 +190,7 @@ export function PlayerSeat({
               // Distribuição: a carta só aparece quando a carta voadora pousa aqui
               deal.active && (isCardDealt(deal, player.id, i) ? "deal-pop" : "invisible"),
               // Troca: o lugar fica vazio até a carta comprada pousar nele
-              tableHold.slots.has(slotKey(player.id, i)) && "invisible",
+              tableHold.slots.has(slotKey(player.id, i)) && HELD_CLASS,
             )}
             style={swapCardStyle(swapHighlights[card.id], i + 1)}
             ref={(el) => registerCardPosition(positionKey, el, card)}

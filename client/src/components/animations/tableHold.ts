@@ -32,14 +32,20 @@ function without(set: ReadonlySet<string>, key: string): Set<string> {
   return next;
 }
 
+/**
+ * Esconde a carta que espera o voo. Não usa `invisible`: a carta tem `transition-all`, e a visibilidade
+ * herdada só mudaria no fim dessa transição, deixando a carta antiga à vista dentro do lugar vazio.
+ */
+export const HELD_CLASS = "opacity-0 pointer-events-none";
+
 export function slotKey(playerId: string, cardIndex: number) {
   return `${playerId}_${cardIndex}`;
 }
 
-export function holdSlot(key: string): void {
+export function holdSlot(key: string, safetyMs = SAFETY_MS): void {
   if (hold.slots.has(key)) return;
   publish({ ...hold, slots: new Set(hold.slots).add(key) });
-  setTimeout(() => releaseSlot(key), SAFETY_MS);
+  setTimeout(() => releaseSlot(key), safetyMs);
 }
 
 export function releaseSlot(key: string): void {

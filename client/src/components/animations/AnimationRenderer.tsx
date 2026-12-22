@@ -122,6 +122,7 @@ export function AnimationRenderer({
             data={currentAnimation.data as SwapAnimationData}
             onComplete={onComplete}
             duration={duration}
+            playerId={playerId}
           />
         );
       

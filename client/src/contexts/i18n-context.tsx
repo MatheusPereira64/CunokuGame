@@ -722,6 +722,7 @@ function getTranslations(lang: Language): Record<string, string> {
       "game.finalRoundsLeft": "Fim em {count} rodadas",
       "game.lastRound": "Última rodada",
       "game.swapCardOf": "Carta {card} de {player}",
+      "game.swapMyCard": "Sua carta {card}",
       
       // Game - Habilidades
       "game.abilityPeekOpponent": "Ver carta de um oponente",
@@ -1384,6 +1385,7 @@ function getTranslations(lang: Language): Record<string, string> {
       "game.finalRoundsLeft": "Fin en {count} rondas",
       "game.lastRound": "Última ronda",
       "game.swapCardOf": "Carta {card} de {player}",
+      "game.swapMyCard": "Tu carta {card}",
       
       // Game - Habilidades
       "game.abilityPeekOpponent": "Ver carta de un oponente",
@@ -2046,6 +2048,7 @@ function getTranslations(lang: Language): Record<string, string> {
       "game.finalRoundsLeft": "Ends in {count} rounds",
       "game.lastRound": "Last round",
       "game.swapCardOf": "Card {card} of {player}",
+      "game.swapMyCard": "Your card {card}",
       
       // Game - Abilities
       "game.abilityPeekOpponent": "See an opponent's card",

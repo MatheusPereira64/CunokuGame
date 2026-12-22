@@ -84,6 +84,8 @@ export interface SwapAnimationData {
   player2CardIndex: number;
   player2Card?: Card;
   player2Position: Position;
+  /** Chamado quando a troca começa a aparecer (ela pode esperar outra animação na fila) */
+  onStart?: () => void;
 }
 
 // Dados para animação de espiar
@@ -153,7 +155,7 @@ export const DEFAULT_DURATIONS: Record<AnimationType, number> = {
   draw: 650,
   discard: 650,
   replace: 1400,
-  swap: 2000,
+  swap: 2300,
   peek: 1500,
   penalty: 1000,
   deal: 300, // Por carta
