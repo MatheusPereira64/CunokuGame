@@ -20,6 +20,16 @@ const DEFAULT_CONFIG: AnimationConfig = {
   soundEnabled: true,
 };
 
+/**
+ * Começa a próxima da fila (menor prioridade primeiro). Com uma já tocando não faz nada:
+ * chamado duas vezes seguidas, apagava a animação que tinha acabado de começar.
+ */
+export function startNext(state: AnimationOrchestratorState): AnimationOrchestratorState {
+  if (state.currentAnimation || state.queue.length === 0) return state;
+  const [next, ...queue] = [...state.queue].sort((a, b) => (a.priority ?? 10) - (b.priority ?? 10));
+  return { currentAnimation: next, queue, isPlaying: true };
+}
+
 export function useAnimationQueue(options: UseAnimationQueueOptions = {}) {
   const { 
     config: userConfig, 
@@ -35,40 +45,11 @@ export function useAnimationQueue(options: UseAnimationQueueOptions = {}) {
     isPlaying: false,
   });
 
-  const processingRef = useRef(false);
-  const queueRef = useRef<AnimationEvent[]>([]);
-
-  // Sincroniza ref com state
+  const onStartRef = useRef(onAnimationStart);
+  onStartRef.current = onAnimationStart;
   useEffect(() => {
-    queueRef.current = state.queue;
-  }, [state.queue]);
-
-  // Processa próxima animação da fila
-  const processNext = useCallback(() => {
-    if (processingRef.current) return;
-    
-    const queue = queueRef.current;
-    if (queue.length === 0) {
-      setState(prev => ({ ...prev, currentAnimation: null, isPlaying: false }));
-      return;
-    }
-
-    processingRef.current = true;
-    
-    // Ordena por prioridade e pega o primeiro
-    const sortedQueue = [...queue].sort((a, b) => (a.priority ?? 10) - (b.priority ?? 10));
-    const nextAnimation = sortedQueue[0];
-    const remainingQueue = sortedQueue.slice(1);
-
-    setState({
-      currentAnimation: nextAnimation,
-      queue: remainingQueue,
-      isPlaying: true,
-    });
-
-    onAnimationStart?.(nextAnimation);
-    processingRef.current = false;
-  }, [onAnimationStart]);
+    if (state.currentAnimation) onStartRef.current?.(state.currentAnimation);
+  }, [state.currentAnimation]);
 
   // Adiciona animação à fila
   const enqueue = useCallback((
@@ -104,8 +85,6 @@ export function useAnimationQueue(options: UseAnimationQueueOptions = {}) {
   currentRef.current = state.currentAnimation;
   const onCompleteRef = useRef(onAnimationComplete);
   onCompleteRef.current = onAnimationComplete;
-  const processNextRef = useRef(processNext);
-  processNextRef.current = processNext;
   const completedIdRef = useRef<string | null>(null);
 
   // Completa a animação atual (uma vez só por animação)
@@ -124,9 +103,6 @@ export function useAnimationQueue(options: UseAnimationQueueOptions = {}) {
       currentAnimation: null,
       isPlaying: false,
     }));
-
-    // Processa próxima após pequeno delay
-    setTimeout(() => processNextRef.current(), 50);
   }, []);
 
   // Limpa toda a fila
@@ -155,12 +131,10 @@ export function useAnimationQueue(options: UseAnimationQueueOptions = {}) {
     completeCurrentAnimation();
   }, [state.currentAnimation, completeCurrentAnimation]);
 
-  // Efeito para iniciar processamento quando há itens na fila e não está playing
+  // Único lugar que começa uma animação: quando há fila e nada tocando
   useEffect(() => {
-    if (state.queue.length > 0 && !state.isPlaying && !state.currentAnimation) {
-      processNext();
-    }
-  }, [state.queue.length, state.isPlaying, state.currentAnimation, processNext]);
+    if (state.queue.length > 0 && !state.currentAnimation) setState(startNext);
+  }, [state.queue.length, state.currentAnimation]);
 
   // Calcula duração para tipo de animação
   const getDuration = useCallback((type: AnimationEvent['type']) => {
