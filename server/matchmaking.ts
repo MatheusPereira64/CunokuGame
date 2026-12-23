@@ -9,6 +9,8 @@ import {
   pruneMatches,
   viewTicket,
   QUICK_MATCH_MODE,
+  dropStaleTickets,
+  touchTicket,
   type QueueState,
   type TicketView,
 } from "@shared/matchQueue";
@@ -32,7 +34,7 @@ class Matchmaker {
         playerName: allowedName(playerName) || "Player",
         joinedAt: now,
       };
-      this.state = enqueueTicket(this.state, ticket, now);
+      this.state = enqueueTicket(dropStaleTickets(this.state, now), ticket, now);
       await this.settle(now);
       return viewTicket(this.state, ticket.ticketId, Date.now())!;
     });
@@ -41,6 +43,7 @@ class Matchmaker {
   status(ticketId: string): Promise<TicketView | null> {
     return this.locked(async () => {
       const now = Date.now();
+      this.state = touchTicket(this.state, ticketId, now);
       await this.settle(now);
       return viewTicket(this.state, ticketId, Date.now());
     });

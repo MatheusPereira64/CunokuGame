@@ -5,6 +5,8 @@ export const QUICK_MATCH_MAX = 4;
 export const FILL_WINDOW_MS = 60_000;
 export const START_COUNTDOWN_MS = 10_000;
 export const MATCH_TTL_MS = 30 * 60 * 1000;
+/** Quem está na fila consulta a cada segundo; sem consultar por este tempo, fechou o jogo. */
+export const TICKET_STALE_MS = 20_000;
 /** `rooms.game_mode` das salas abertas pela fila: qualquer jogador da mesa pode iniciar. */
 export const QUICK_MATCH_MODE = "quick";
 
@@ -13,6 +15,8 @@ export type QueueTicket = {
   playerId: string;
   playerName: string;
   joinedAt: number;
+  /** Última consulta do jogador (sem ela, vale a entrada na fila) */
+  seenAt?: number;
 };
 
 export type MatchedSeat = {
@@ -116,6 +120,21 @@ export function leaveTicket(state: QueueState, ticketId: string, now: number): Q
     }
   }
   return next;
+}
+
+/** Tira da fila quem sumiu: senão o próximo a entrar é pareado com alguém que já fechou o jogo. */
+export function dropStaleTickets(state: QueueState, now: number): QueueState {
+  const stale = [...state.waiting, ...(state.lobby?.players ?? [])].filter((t) => now - (t.seenAt ?? t.joinedAt) > TICKET_STALE_MS);
+  return stale.reduce((next, t) => leaveTicket(next, t.ticketId, now), state);
+}
+
+/** Registra que o jogador continua na fila e tira quem sumiu. */
+export function touchTicket(state: QueueState, ticketId: string, now: number): QueueState {
+  const seen = (t: QueueTicket) => (t.ticketId === ticketId ? { ...t, seenAt: now } : t);
+  const next = copyState(state);
+  next.waiting = next.waiting.map(seen);
+  if (next.lobby) next.lobby.players = next.lobby.players.map(seen);
+  return dropStaleTickets(next, now);
 }
 
 /** Avança a busca e a contagem. `ready` é o grupo que deve virar sala agora. */

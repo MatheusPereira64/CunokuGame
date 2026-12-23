@@ -10,6 +10,8 @@ import {
   pruneMatches,
   viewTicket,
   QUICK_MATCH_MODE,
+  dropStaleTickets,
+  touchTicket,
   type QueueState,
   type QueueTicket,
 } from "../../shared/matchQueue";
@@ -108,7 +110,7 @@ export class MatchQueueDurableObject extends DurableObject<Env> {
         playerName: allowedName(playerName) || "Player",
         joinedAt: now,
       };
-      state = enqueueTicket(state, ticket, now);
+      state = enqueueTicket(dropStaleTickets(state, now), ticket, now);
       state = await this.settle(state, now);
       await this.write(state);
       return json(viewTicket(state, ticket.ticketId, Date.now()));
@@ -117,7 +119,7 @@ export class MatchQueueDurableObject extends DurableObject<Env> {
     if (ticketMatch && method === "GET") {
       const ticketId = decodeURIComponent(ticketMatch[1]!);
       const now = Date.now();
-      let state = await this.read();
+      let state = touchTicket(await this.read(), ticketId, now);
       state = await this.settle(state, now);
       await this.write(state);
       const view = viewTicket(state, ticketId, Date.now());
