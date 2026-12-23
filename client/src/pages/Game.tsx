@@ -351,7 +351,8 @@ export default function Game() {
       heldIdsRef.current.add(id);
       holdPileCard(id);
     }
-    slots.forEach(holdSlot);
+    // Só a chave: o forEach passaria o índice como tempo de espera, e o lugar apareceria na hora
+    slots.forEach((slot) => holdSlot(slot));
   }, [gameState]);
 
   useEffect(() => {
