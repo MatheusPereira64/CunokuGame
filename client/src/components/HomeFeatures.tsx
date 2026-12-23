@@ -17,7 +17,7 @@ import {
 } from "@/lib/gameServer";
 import { clearActiveSession, loadActiveSession, rememberOnlineRoom, type ActiveSession } from "@/lib/activeSession";
 import { clearOfflineResume, loadOfflineResume, restoreOfflineResume, type OfflineResume } from "@/lib/offlineResume";
-import { nameOrNickname } from "@/lib/nickname";
+import { isOffensiveName, nameOrNickname } from "@/lib/nickname";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -93,6 +93,7 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
   };
 
   const startQueue = async () => {
+    if (isOffensiveName(name)) return void toast({ title: t("moderation.nameNotAllowed"), variant: "destructive" });
     const playerName = nameOrNickname(name, language);
     useCloud();
     cancelRef.current = false;

@@ -26,7 +26,7 @@ import { DailyChallengeDialog } from "@/components/DailyChallengeDialog";
 import { useI18n, type Language } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait, unlockOrientation } from "@/hooks/use-landscape";
 import { cn, fit } from "@/lib/utils";
-import { nameOrNickname, suggestedNickname } from "@/lib/nickname";
+import { isOffensiveName, nameOrNickname, suggestedNickname } from "@/lib/nickname";
 import { loadProfile, saveProfile } from "@/lib/playerProfile";
 import { fetchRankMe, isRankLoggedIn } from "@/lib/rankAuth";
 import { loadStyleStats, nameMirrorBots } from "@/lib/playStyle";
@@ -261,6 +261,7 @@ export default function Home() {
       startOfflineBots({ name: playerName, rules: botRules, botCount, botDifficulty, setLocation, toast, t });
       return;
     }
+    if (isOffensiveName(name)) return void toast({ title: t("moderation.nameNotAllowed"), variant: "destructive" });
     const mode: NetworkMode = networkChoice || "server";
     const ready = await prepareCreateNetwork(mode, toast, t);
     if (!ready) return;
@@ -294,6 +295,7 @@ export default function Home() {
 
   const handleJoin = async () => {
     if (!roomCode) return toast({ title: t("error.missingDetails"), description: t("error.missingDetailsDesc"), variant: "destructive" });
+    if (isOffensiveName(name)) return void toast({ title: t("moderation.nameNotAllowed"), variant: "destructive" });
     if (!applyJoinNetwork()) return;
 
     const playerName = nameOrNickname(name, language);

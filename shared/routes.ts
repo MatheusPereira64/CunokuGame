@@ -1,3 +1,4 @@
+import { REPORT_REASONS } from "./reportReasons";
 import { z } from 'zod';
 import { rooms } from './schema';
 import { RANK_TIERS } from './rank';
@@ -146,6 +147,31 @@ export const api = {
     /** ?q=busca&sort=new|games|seen */
     accounts: { method: 'GET' as const, path: '/api/rank/admin/accounts' },
     rooms: { method: 'GET' as const, path: '/api/rank/admin/rooms' },
+  },
+  /** Denunciar e bloquear jogadores; a fila de denúncias só abre para administradores */
+  moderation: {
+    report: {
+      method: 'POST' as const,
+      path: '/api/rank/moderation/report',
+      input: z.object({
+        nickname: z.string().min(1).max(40).optional(),
+        club: z.string().min(1).max(60).optional(),
+        reason: z.enum(REPORT_REASONS).default("name"),
+      }),
+    },
+    blocked: { method: 'GET' as const, path: '/api/rank/moderation/blocked' },
+    block: { method: 'POST' as const, path: '/api/rank/moderation/block', input: z.object({ nickname: z.string().min(1).max(40) }) },
+    unblock: { method: 'POST' as const, path: '/api/rank/moderation/unblock', input: z.object({ blockId: z.number().int() }) },
+    reports: { method: 'GET' as const, path: '/api/rank/moderation/reports' },
+    decide: {
+      method: 'POST' as const,
+      path: '/api/rank/moderation/decide',
+      input: z.object({
+        action: z.enum(["dismiss", "reset_name", "suspend", "unsuspend"]),
+        kind: z.enum(["account", "guest", "club"]),
+        targetKey: z.string().min(1).max(80),
+      }),
+    },
   },
   clubs: {
     /** Seu clube, membros e pontos da semana */

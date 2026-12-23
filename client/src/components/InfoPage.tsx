@@ -39,20 +39,20 @@ export function InfoPage({ title, children }: { title: string; children: ReactNo
 }
 
 /** Como falar com quem mantém o jogo. Sem e-mail definido, a página pública de pedidos no GitHub. */
-export function ContactLine() {
+export function ContactLine({ topic = "privacy" }: { topic?: "privacy" | "support" }) {
   const { t } = useI18n();
   if (CONTACT_EMAIL) {
     return (
       <p>
-        {t("privacy.contactEmail")}{" "}
+        {t(`${topic}.contactEmail`)}{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>{CONTACT_EMAIL}</a>
       </p>
     );
   }
   return (
     <p>
-      {t("privacy.contactGithub")}{" "}
-      <a href={`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?template=privacy_request.yml`} target="_blank" rel="noreferrer" className={linkClass}>
+      {t(`${topic}.contactGithub`)}{" "}
+      <a href={`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new${topic === "support" ? "/choose" : "?template=privacy_request.yml"}`} target="_blank" rel="noreferrer" className={linkClass}>
         GitHub
       </a>
     </p>

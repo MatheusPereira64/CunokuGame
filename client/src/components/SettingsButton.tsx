@@ -1,10 +1,11 @@
 import { Settings } from "lucide-react";
 import { Button } from "@/components/Button";
+import { TablePeopleSection } from "@/components/game/TablePeople";
 import { AccessibilityOptions } from "@/components/AccessibilityOptions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useI18n } from "@/contexts/i18n-context";
 
-/** Engrenagem com as configurações do jogo (acessibilidade), separada do som e do tema da mesa. */
+/** Engrenagem com as pessoas da mesa online e a acessibilidade, separada do som e do tema da mesa. */
 export function SettingsButton() {
   const { t } = useI18n();
   return (
@@ -18,6 +19,7 @@ export function SettingsButton() {
         <DialogHeader>
           <DialogTitle>{t("settings.title")}</DialogTitle>
         </DialogHeader>
+        <TablePeopleSection />
         <AccessibilityOptions />
       </DialogContent>
     </Dialog>

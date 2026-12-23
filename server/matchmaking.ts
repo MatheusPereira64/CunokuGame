@@ -1,4 +1,5 @@
 import { generateRoomCode, newPlayerId } from "@shared/roomCode";
+import { allowedName } from "@shared/nameFilter";
 import {
   advanceQueue,
   commitMatch,
@@ -28,7 +29,7 @@ class Matchmaker {
       const ticket = {
         ticketId: newPlayerId(),
         playerId: newPlayerId(),
-        playerName: playerName.trim().slice(0, 24),
+        playerName: allowedName(playerName) || "Player",
         joinedAt: now,
       };
       this.state = enqueueTicket(this.state, ticket, now);

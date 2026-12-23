@@ -4,6 +4,7 @@ import { FRIENDS_TABLES_SQL } from "./friendsService";
 import { CLUBS_TABLES_SQL } from "./clubsService";
 import { PUSH_TABLES_SQL } from "./push/pushStore";
 import { PASSWORD_RESETS_TABLE_SQL } from "./accountService";
+import { MODERATION_TABLES_SQL } from "./moderationService";
 
 /** Tabela das salas; o servidor Node e o Worker criam igual. */
 export const CREATE_ROOMS_TABLE: SQL = sql`
@@ -73,6 +74,8 @@ export const RANK_SCHEMA_STATEMENTS: readonly SQL[] = [
   ...CLUBS_TABLES_SQL,
   // Códigos para trocar a senha esquecida
   PASSWORD_RESETS_TABLE_SQL,
+  // Bloqueios, denúncias e contas suspensas
+  ...MODERATION_TABLES_SQL,
 ];
 
 /** Roda as instruções em sequência (cada uma depende da anterior). */

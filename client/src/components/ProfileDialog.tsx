@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useI18n } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait } from "@/hooks/use-landscape";
 import { cn, fit } from "@/lib/utils";
+import { isOffensiveName } from "@/lib/nickname";
 import { authErrorKey } from "@/lib/authErrors";
 import {
   loadProfile,
@@ -87,6 +88,7 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
   const [titleId, setTitleId] = useState<string>("none");
   const [bannerId, setBannerId] = useState<string>("default");
   const [cosmeticBusy, setCosmeticBusy] = useState(false);
+  const [nameError, setNameError] = useState(false);
   const [cosmeticError, setCosmeticError] = useState<string | null>(null);
 
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
@@ -122,6 +124,7 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
     setView("profile");
     setAccountTab("look");
     setAuthError(null);
+    setNameError(false);
     setCosmeticError(null);
     setUsernameError(null);
     setPassword("");
@@ -154,6 +157,8 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
   };
 
   const handleSave = async () => {
+    setNameError(false);
+    if (name.trim() !== profile.displayName && isOffensiveName(name)) return setNameError(true);
     const next = saveProfile({ displayName: name, iconId, accent });
     setProfile(next);
     if (isRankLoggedIn()) {
@@ -374,7 +379,10 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
                       placeholder={t("profile.namePlaceholder")}
                       maxLength={24}
                       className={inputClass}
+                      aria-invalid={nameError}
+                      aria-describedby={nameError ? "profileNameError" : undefined}
                     />
+                    {nameError && <p id="profileNameError" role="alert" className="text-xs text-red-600">{t("moderation.nameNotAllowed")}</p>}
                   </div>
                 </div>
 

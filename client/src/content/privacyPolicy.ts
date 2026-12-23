@@ -1,7 +1,7 @@
 import type { Language } from "@/contexts/i18n-context";
 
 /** Data da última mudança no texto (AAAA-MM-DD). Mudou o que o jogo coleta? Mude o texto e a data. */
-export const POLICY_DATE = "2026-12-20";
+export const POLICY_DATE = "2026-12-23";
 
 export interface PolicySection {
   title: string;
@@ -41,11 +41,18 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
             "senha, guardada de forma embaralhada (hash): ninguém consegue lê-la, nem nós;",
             "nome de usuário, nome de exibição, ícone, cores e visual;",
             "vitórias, partidas, pontuações, conquistas e resultados da liga e do desafio diário;",
-            "amigos, clube e convites para salas;",
+            "amigos, clube, convites para salas e quem você bloqueou;",
             "a última vez em que o jogo esteve aberto e em qual sala de espera, para mostrar aos amigos;",
             "o endereço de avisos do aparelho, só se você ligar as notificações.",
           ],
           "Nome de usuário, nome de exibição, visual, vitórias e conquistas são públicos: aparecem no ranking e no seu perfil. Seu e-mail não aparece para outros jogadores.",
+        ],
+      },
+      {
+        title: "Nomes, denúncias e bloqueios",
+        body: [
+          "Nomes ofensivos são recusados por um filtro automático. Quando alguém denuncia um jogador ou clube, guardamos quem denunciou, o nome denunciado, o motivo e a sala. Só quem cuida do jogo vê isso, e quem foi denunciado não fica sabendo quem denunciou.",
+          "Depois de ler a denúncia, podemos apagar o nome, trocar o nome do clube ou suspender a conta. Quem discordar pode falar com a gente pelo contato no fim desta página.",
         ],
       },
       {
@@ -84,6 +91,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
             "Dados da conta: até você excluí-la.",
             "Código de recuperação de senha: vale 15 minutos.",
             "Mesas de partidas online: ficam guardadas com o nome digitado e as jogadas por cerca de 30 dias depois de criadas.",
+            "Denúncias: até 90 dias.",
             "Cópias de segurança: até 30 dias depois de feitas.",
           ],
         ],
@@ -91,7 +99,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
       {
         title: "Excluir a conta e os dados",
         body: [
-          "Use a página Excluir conta, no jogo (Perfil, Editar perfil e conta) ou direto no site. A exclusão é na hora e não tem volta. Ela apaga a conta, os resultados, os amigos, os avisos e as mesas encerradas das partidas da liga e do desafio diário.",
+          "Use a página Excluir conta, no jogo (Perfil, Editar perfil e conta) ou direto no site. A exclusão é na hora e não tem volta. Ela apaga a conta, os resultados, os amigos, os bloqueios, as denúncias, os avisos e as mesas encerradas das partidas da liga e do desafio diário.",
           "Cópias de segurança antigas somem em até 30 dias. Mesas que não estavam ligadas à conta ficam só com o nome digitado até o prazo delas acabar.",
         ],
       },
@@ -147,11 +155,18 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
             "contraseña, guardada de forma cifrada (hash): nadie puede leerla, ni nosotros;",
             "nombre de usuario, nombre visible, icono, colores y aspecto;",
             "victorias, partidas, puntuaciones, logros y resultados de la liga y del desafío diario;",
-            "amigos, club e invitaciones a salas;",
+            "amigos, club, invitaciones a salas y a quién bloqueaste;",
             "la última vez que el juego estuvo abierto y en qué sala de espera, para mostrarlo a tus amigos;",
             "la dirección de avisos del dispositivo, solo si activas las notificaciones.",
           ],
           "El nombre de usuario, el nombre visible, el aspecto, las victorias y los logros son públicos: aparecen en el ranking y en tu perfil. Tu correo no se muestra a otros jugadores.",
+        ],
+      },
+      {
+        title: "Nombres, denuncias y bloqueos",
+        body: [
+          "Un filtro automático rechaza los nombres ofensivos. Cuando alguien denuncia a un jugador o un club, guardamos quién denunció, el nombre denunciado, el motivo y la sala. Solo lo ve quien cuida del juego, y la persona denunciada no sabe quién la denunció.",
+          "Después de leer la denuncia, podemos borrar el nombre, cambiar el nombre del club o suspender la cuenta. Quien no esté de acuerdo puede escribirnos por el contacto al final de esta página.",
         ],
       },
       {
@@ -190,6 +205,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
             "Datos de la cuenta: hasta que la elimines.",
             "Código de recuperación de contraseña: vale 15 minutos.",
             "Mesas de partidas online: se guardan con el nombre escrito y las jugadas durante unos 30 días después de crearse.",
+            "Denuncias: hasta 90 días.",
             "Copias de seguridad: hasta 30 días después de hacerse.",
           ],
         ],
@@ -197,7 +213,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
       {
         title: "Eliminar la cuenta y los datos",
         body: [
-          "Usa la página Eliminar cuenta, en el juego (Perfil, Editar perfil y cuenta) o directamente en el sitio. La eliminación es inmediata y no se puede deshacer. Borra la cuenta, los resultados, los amigos, los avisos y las mesas terminadas de las partidas de la liga y del desafío diario.",
+          "Usa la página Eliminar cuenta, en el juego (Perfil, Editar perfil y cuenta) o directamente en el sitio. La eliminación es inmediata y no se puede deshacer. Borra la cuenta, los resultados, los amigos, los bloqueos, las denuncias, los avisos y las mesas terminadas de las partidas de la liga y del desafío diario.",
           "Las copias de seguridad antiguas desaparecen en hasta 30 días. Las mesas que no estaban vinculadas a la cuenta conservan solo el nombre escrito hasta que termine su plazo.",
         ],
       },
@@ -253,11 +269,18 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
             "password, stored scrambled (hashed): nobody can read it, not even us;",
             "username, display name, icon, colors and look;",
             "wins, matches, scores, achievements and league and daily challenge results;",
-            "friends, club and room invites;",
+            "friends, club, room invites and who you blocked;",
             "the last time the game was open and in which waiting room, to show your friends;",
             "your device's notification address, only if you turn notifications on.",
           ],
           "Your username, display name, look, wins and achievements are public: they appear in the ranking and on your profile. Your email is not shown to other players.",
+        ],
+      },
+      {
+        title: "Names, reports and blocks",
+        body: [
+          "Offensive names are refused by an automatic filter. When someone reports a player or a club, we store who reported, the reported name, the reason and the room. Only the people who run the game see it, and the reported person is not told who reported them.",
+          "After reading a report, we may erase the name, change the club name or suspend the account. Anyone who disagrees can reach us through the contact at the end of this page.",
         ],
       },
       {
@@ -296,6 +319,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
             "Account data: until you delete the account.",
             "Password recovery code: valid for 15 minutes.",
             "Online match tables: kept with the typed name and the moves for about 30 days after they are created.",
+            "Reports: up to 90 days.",
             "Backups: up to 30 days after they are made.",
           ],
         ],
@@ -303,7 +327,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
       {
         title: "Deleting your account and data",
         body: [
-          "Use the Delete account page, in the game (Profile, Edit profile and account) or directly on the website. Deletion is immediate and cannot be undone. It erases the account, results, friends, notifications and the finished tables of league and daily challenge matches.",
+          "Use the Delete account page, in the game (Profile, Edit profile and account) or directly on the website. Deletion is immediate and cannot be undone. It erases the account, results, friends, blocks, reports, notifications and the finished tables of league and daily challenge matches.",
           "Old backups disappear within 30 days. Tables that were not linked to the account keep only the typed name until their time is up.",
         ],
       },

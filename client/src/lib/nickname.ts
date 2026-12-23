@@ -17,6 +17,9 @@ export function suggestedNickname(language: Language): string {
   return `${ANIMALS[language][animal]} ${number}`;
 }
 
+/** Nome digitado que os outros jogadores não podem ver. O servidor também confere. */
+export { isOffensiveName } from "@shared/nameFilter";
+
 /** Nome para entrar na partida. Sem nome digitado, usa o apelido sorteado e guarda para a próxima vez. */
 export function nameOrNickname(typed: string, language: Language): string {
   const name = typed.trim();

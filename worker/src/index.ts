@@ -10,6 +10,7 @@ import { MatchQueueDurableObject } from "./match-queue-do";
 import { forgetRooms, handleRankApi } from "./rankApi";
 import { createDb } from "./db";
 import { purgeOldRooms } from "../../shared/roomRetention";
+import { purgeOldReports } from "../../shared/moderationService";
 import { corsHeaders } from "./cors";
 
 export { RoomDurableObject, MatchQueueDurableObject };
@@ -142,12 +143,13 @@ async function handleApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
 }
 
 export default {
-  /** Uma vez por dia (crons em wrangler.toml): apaga as mesas online antigas. */
+  /** Uma vez por dia (crons em wrangler.toml): apaga as mesas online e as denúncias antigas. */
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     const db = createDb(env);
     if (!db) return;
     const removed = await purgeOldRooms(db, { forget: (codes) => forgetRooms(env, codes) });
     console.log(`old rooms removed: ${removed}`);
+    await purgeOldReports(db);
   },
 
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

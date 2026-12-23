@@ -7,6 +7,9 @@ import { BotPlayer, createBots, type BotDifficulty } from "./bot";
 import { autoPlayDisconnectedTurn, autoPlayTimedOutTurn, syncTurnClock } from "./disconnectTurn";
 import type { IStorage } from "./storage";
 import { EMOTE_COOLDOWN_MS, isTableSignal } from "@shared/emotes";
+import type { ModerationStore } from "@shared/moderationService";
+import { isReportReason } from "@shared/reportReasons";
+import { allowedName } from "@shared/nameFilter";
 import { BOT_CHAT_COOLDOWN_MS, pickBotLine } from "@shared/botChat";
 import { recordFinishedMatch, type RecordedReward } from "./competition";
 import type { CompetitionStore } from "./competitionStore";
@@ -40,10 +43,12 @@ export type RoomSessionData = {
   /** Regras escolhidas pelo host na sala de espera */
   rules?: RoomRules;
   lastEmoteAt: Map<string, number>;
+  /** Quantas denúncias cada jogador já mandou nesta sala */
+  reportsSent: Map<string, number>;
 };
 
 export function createEmptySession(): RoomSessionData {
-  return { playerNames: new Map(), playerLooks: new Map(), bots: [], rankPlayerIds: new Map(), lastEmoteAt: new Map() };
+  return { playerNames: new Map(), playerLooks: new Map(), bots: [], rankPlayerIds: new Map(), lastEmoteAt: new Map(), reportsSent: new Map() };
 }
 
 export function serializeBots(bots: BotPlayer[]): { id: string; name: string; difficulty: BotDifficulty }[] {
@@ -80,8 +85,11 @@ export async function handleJoinMessage(
   reply: (msg: unknown) => void,
   scheduleFollowUp?: (roomCode: string, state: GameState) => void,
   competition?: CompetitionStore,
+  moderation?: ModerationStore,
 ): Promise<void> {
-  const { code, playerId, name, rankToken } = msg;
+  const { code, playerId, rankToken } = msg;
+  // Nome ofensivo vira o nome neutro da sala; o app já avisa antes de chegar aqui
+  const name = allowedName(msg.name) || (msg.name ? neutralName(playerId) : "");
   const room = await storage.getRoom(code);
   if (!room) {
     reply({ type: "error", message: "Room not found" });
@@ -91,6 +99,7 @@ export async function handleJoinMessage(
   const maxPlayers = (room as { maxPlayers?: number }).maxPlayers || 4;
 
   await rememberRankAccount(competition, session, playerId, rankToken);
+  const muted = await mutedPlayers(moderation, session, [...messenger.getConnectedPlayerIds(), playerId, room.hostId]);
 
   if (room.gameState) {
     const state = room.gameState as GameState;
@@ -105,6 +114,7 @@ export async function handleJoinMessage(
       session.playerNames.set(playerId, name);
     }
     registerConnection(playerId);
+    sendMuted(messenger, muted);
     const synced = syncTurnClock(state);
     await storage.updateGameState(code, synced);
     messenger.broadcast({ type: "game_state", state: synced });
@@ -123,13 +133,110 @@ export async function handleJoinMessage(
     return;
   }
 
+  // O dono da sala bloqueou esta conta: para ela, a sala não existe. Na fila rápida ninguém escolhe a mesa
+  if (room.gameMode !== QUICK_MATCH_MODE && muted.get(room.hostId)?.includes(playerId)) {
+    reply({ type: "error", message: "Room not found" });
+    return;
+  }
+
   registerConnection(playerId);
+  sendMuted(messenger, muted);
   // Reabrindo o app sem o nome guardado na aba, o nome que a sala já conhecia continua
   if (name || !session.playerNames.has(playerId)) session.playerNames.set(playerId, name);
   session.playerLooks.set(playerId, { iconId: cleanLookId(msg.iconId), accent: cleanLookId(msg.accent) });
 
   broadcastLobby(session, messenger, room.hostId, maxPlayers);
   messenger.broadcast({ type: "player_joined", playerId, name }, playerId);
+}
+
+/** Nome de quem entrou sem nome ou com um que não pode aparecer. */
+function neutralName(playerId: string): string {
+  return `Player ${playerId.substring(0, 4)}`;
+}
+
+/** Quem cada jogador da mesa bloqueou, em ids da sala. Falha aqui nunca impede de entrar. */
+async function mutedPlayers(
+  moderation: ModerationStore | undefined,
+  session: RoomSessionData,
+  playerIds: string[],
+): Promise<Map<string, string[]>> {
+  const muted = new Map<string, string[]>();
+  const accounts = Array.from(new Set(playerIds)).flatMap((id) => {
+    const account = session.rankPlayerIds.get(id);
+    return account ? [{ id, account }] : [];
+  });
+  if (!moderation || accounts.length < 2) return muted;
+  try {
+    const blocks = await moderation.blocksAmong(accounts.map((a) => a.account));
+    for (const viewer of accounts) {
+      const blocked = blocks.get(viewer.account);
+      if (blocked) muted.set(viewer.id, accounts.filter((a) => blocked.has(a.account)).map((a) => a.id));
+    }
+  } catch (e) {
+    console.error("Failed to load blocks", e);
+  }
+  return muted;
+}
+
+function sendMuted(messenger: RoomMessenger, muted: Map<string, string[]>): void {
+  for (const [viewerId, ids] of Array.from(muted)) messenger.send(viewerId, { type: "muted_players", ids });
+}
+
+/** Denúncias por pessoa em cada sala: chega para a mesa inteira. */
+const MAX_REPORTS_PER_ROOM = 10;
+
+/**
+ * Denúncia feita na mesa, com ou sem conta. O nome e a conta do denunciado vêm da sala, nunca de quem denuncia.
+ * Responde para o app só agradecer quando a denúncia foi mesmo gravada.
+ */
+export async function handleReportPlayer(
+  session: RoomSessionData,
+  messenger: RoomMessenger,
+  moderation: ModerationStore,
+  roomCode: string,
+  playerId: string,
+  msg: { targetId?: unknown; reason?: unknown },
+): Promise<void> {
+  const targetId = typeof msg.targetId === "string" ? msg.targetId : "";
+  const targetName = session.playerNames.get(targetId);
+  if (!targetName || targetId === playerId || !isReportReason(msg.reason)) return;
+  const sent = session.reportsSent.get(playerId) ?? 0;
+  let ok = sent < MAX_REPORTS_PER_ROOM;
+  if (ok) {
+    session.reportsSent.set(playerId, sent + 1);
+    const account = session.rankPlayerIds.get(targetId);
+    try {
+      await moderation.report({
+        kind: account ? "account" : "guest",
+        targetKey: account ?? `${roomCode}:${targetId}`,
+        targetName,
+        reporterKey: session.rankPlayerIds.get(playerId) ?? `${roomCode}:${playerId}`,
+        reason: msg.reason,
+        roomCode,
+      });
+    } catch (e) {
+      ok = false;
+      console.error("Failed to save report", e);
+    }
+  }
+  messenger.send(playerId, { type: "report_result", targetId, ok });
+}
+
+/** Bloqueio feito na mesa. Só fica guardado entre duas contas; o app já esconde a pessoa nesta mesa. */
+export async function handleBlockPlayer(
+  session: RoomSessionData,
+  moderation: ModerationStore,
+  playerId: string,
+  targetId: unknown,
+): Promise<void> {
+  const me = session.rankPlayerIds.get(playerId);
+  const target = typeof targetId === "string" ? session.rankPlayerIds.get(targetId) : undefined;
+  if (!me || !target || me === target) return;
+  try {
+    await moderation.block(me, target);
+  } catch (e) {
+    console.error("Failed to save block", e);
+  }
 }
 
 /** Estado da sala de espera para todos: jogadores, host, vagas e as regras escolhidas. */

@@ -177,6 +177,8 @@ export const rankPlayers = pgTable("rank_players", {
   progress: jsonb("progress").$type<Record<string, unknown>>().notNull().default({}),
   achievements: jsonb("achievements").$type<string[]>().notNull().default([]),
   authTokenHash: text("auth_token_hash"),
+  /** Conta suspensa por um administrador: não entra e não aparece no ranking */
+  suspendedAt: timestamp("suspended_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -209,6 +211,8 @@ export type WsMessage =
   | { type: "bot_action"; botName: string; message: string }
   | { type: "card_swap"; swapInfo: { player1Id: string; player1Name: string; player1CardIndex: number; player2Id: string; player2Name: string; player2CardIndex: number } }
   | { type: "emote"; playerId: string; emoteId: string }
+  | { type: "muted_players"; ids: string[] }
+  | { type: "report_result"; targetId: string; ok: boolean }
   | { type: "private_reveal"; reveals: { playerId: string; cards: Card[] }[]; durationMs: number }
   | ({ type: "match_reward" } & MatchReward)
   | WsPrivateMessage;

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { rankPlayers, rankSessions, type RankPlayer } from "./schema";
 import {
   effectiveRank,
@@ -23,6 +23,7 @@ import {
   isFrameUnlocked,
   isTitleUnlocked,
 } from "./cosmetics";
+import { allowedName, isOffensiveName } from "./nameFilter";
 
 export type { PublicRankProfile, LeaderboardEntry };
 
@@ -74,12 +75,12 @@ async function findPosition(db: any, playerId: string): Promise<number | null> {
   return idx >= 0 ? idx + 1 : null;
 }
 
-/** Só entra no ranking quem já escolheu o nome de usuário. */
+/** Só entra no ranking quem já escolheu o nome de usuário e não está suspenso. */
 async function listLeaderboardRows(db: any, limit: number): Promise<RankPlayer[]> {
   const rows = await db
     .select()
     .from(rankPlayers)
-    .where(isNotNull(rankPlayers.nickname))
+    .where(and(isNotNull(rankPlayers.nickname), isNull(rankPlayers.suspendedAt)))
     .orderBy(
       sql`${rankPlayers.wins} DESC`,
       sql`${rankPlayers.bestScore} ASC NULLS LAST`,
@@ -143,7 +144,8 @@ export async function registerRankPlayer(
         email,
         passwordHash: hash,
         passwordSalt: salt,
-        displayName: (input.displayName || "").trim().slice(0, 24),
+        // O nome já estava salvo no aparelho: se for ofensivo, a conta nasce sem ele em vez de o cadastro falhar
+        displayName: allowedName(input.displayName),
         iconId: input.iconId || "spade",
         accent: input.accent || "indigo",
         frameId: "none",
@@ -174,6 +176,7 @@ export async function loginRankPlayer(db: any, input: { email: string; password:
   if (!row?.passwordHash || !row.passwordSalt) return { error: "invalid_credentials", status: 401 };
   const ok = await verifyPin(input.password, row.passwordSalt, row.passwordHash);
   if (!ok) return { error: "invalid_credentials", status: 401 };
+  if (row.suspendedAt) return { error: "account_suspended", status: 403 };
 
   return startAccountSession(db, row);
 }
@@ -214,11 +217,11 @@ export async function getPlayerByToken(db: any, token: string): Promise<RankPlay
   const [session] = await db.select().from(rankSessions).where(eq(rankSessions.tokenHash, tokenHash)).limit(1);
   if (session) {
     const [row] = await db.select().from(rankPlayers).where(eq(rankPlayers.id, session.playerId)).limit(1);
-    return row ?? null;
+    return row && !row.suspendedAt ? row : null;
   }
   // Tokens emitidos antes de rank_sessions
   const [legacy] = await db.select().from(rankPlayers).where(eq(rankPlayers.authTokenHash, tokenHash)).limit(1);
-  return legacy ?? null;
+  return legacy && !legacy.suspendedAt ? legacy : null;
 }
 
 export async function getMe(
@@ -248,6 +251,7 @@ async function resolveNickname(
   const wanted = normalizeNickname(requested);
   if (!wanted) return { error: "invalid_nickname", status: 400 };
   if (wanted === row.nickname) return row.nickname;
+  if (isOffensiveName(wanted)) return { error: "name_not_allowed", status: 400 };
   const [owner] = await db
     .select({ id: rankPlayers.id })
     .from(rankPlayers)
@@ -274,6 +278,11 @@ export async function updateRankProfile(
   if (!row) return { error: "unauthorized", status: 401 };
 
   if (!cosmeticsUnlocked(patch, rowAchievements(row))) return { error: "cosmetic_locked", status: 400 };
+
+  // Só o nome que mudou: quem já tinha um nome barrado ainda consegue trocar o ícone
+  if (patch.displayName !== undefined && patch.displayName.trim() !== row.displayName && isOffensiveName(patch.displayName)) {
+    return { error: "name_not_allowed", status: 400 };
+  }
 
   const nicknameResult = await resolveNickname(db, row, patch.nickname);
   if (typeof nicknameResult !== "string" && nicknameResult !== null) return nicknameResult;
@@ -418,7 +427,7 @@ export async function getPublicProfile(db: any, nickname: string): Promise<Publi
   const wanted = normalizeNickname(nickname);
   if (!wanted) return null;
   const [row] = await db.select().from(rankPlayers).where(eq(rankPlayers.nickname, wanted)).limit(1);
-  if (!row) return null;
+  if (!row || row.suspendedAt) return null;
   const { playerId: _id, email: _email, progress: _progress, newlyUnlocked: _new, ...publicView } = toPublic(
     row,
     await findPosition(db, row.id),
@@ -459,7 +468,8 @@ export async function getRankSummaries(
   for (const row of rows) {
     const index = top.findIndex((t) => t.id === row.id);
     summaries.set(row.id, {
-      displayName: row.displayName || row.nickname || "",
+      // Suspensa ou com o nome apagado por um administrador
+      displayName: (!row.suspendedAt && (row.displayName || row.nickname)) || "—",
       rank: effectiveRank(row.wins, index >= 0 ? index + 1 : null),
     });
   }

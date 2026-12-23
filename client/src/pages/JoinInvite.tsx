@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useI18n } from "@/contexts/i18n-context";
 import { useJoinRoom } from "@/hooks/use-rooms";
 import { rememberOnlineRoom } from "@/lib/activeSession";
-import { nameOrNickname, suggestedNickname } from "@/lib/nickname";
+import { isOffensiveName, nameOrNickname, suggestedNickname } from "@/lib/nickname";
 import { loadProfile } from "@/lib/playerProfile";
 import {
   DEFAULT_CLOUD_SERVER,
@@ -28,6 +28,7 @@ export default function JoinInvite({ code }: { code: string }) {
   const [name, setName] = useState(() => loadProfile().displayName);
 
   const join = async () => {
+    if (isOffensiveName(name)) return void toast({ title: t("moderation.nameNotAllowed"), variant: "destructive" });
     const playerName = nameOrNickname(name, language);
     if (isNativeApp()) {
       setServerBase(DEFAULT_CLOUD_SERVER);

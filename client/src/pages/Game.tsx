@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, useRef, useCallback, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useRef, useCallback, useMemo, useSyncExternalStore } from "react";
 import type { ChallengeId } from "@shared/weeklyChallenges";
 import { markWeeklyRecorded, recordWeeklyMatch } from "@/lib/weekly";
 import { carryToNextMatch } from "@shared/roomRules";
@@ -25,6 +25,8 @@ import { useToast } from "@/hooks/use-toast";
 import { audioManager } from "@/utils/audioManager";
 import { vibrate } from "@/lib/haptics";
 import { rememberPlayers } from "@/lib/friends";
+import { maskBlocked } from "@/lib/moderation";
+import { TablePeopleContext, type TablePeople } from "@/components/game/TablePeople";
 import { createOfflineGame } from "@/utils/localGame";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useI18n } from "@/contexts/i18n-context";
@@ -108,7 +110,7 @@ export default function Game() {
   );
 
   const {
-    gameState: onlineGameState,
+    gameState: rawOnlineState,
     connected,
     sendAction: sendOnlineAction,
     socketRef,
@@ -118,7 +120,27 @@ export default function Game() {
     incomingEmote,
     matchReward,
     privateReveal,
+    blockedIds,
+    reportedIds,
+    reportPlayer,
+    blockPlayer,
   } = useGameSocket(isOffline ? "" : roomCode, isOffline ? "" : playerId, isSpectator);
+  // De quem foi bloqueado não aparece o nome nem a reação
+  const blockedLabel = t("moderation.blockedName");
+  const onlineGameState = useMemo(() => maskBlocked(rawOnlineState, blockedIds, blockedLabel), [rawOnlineState, blockedIds, blockedLabel]);
+  const tablePeople = useMemo<TablePeople | null>(
+    () =>
+      isOffline || isSpectator
+        ? null
+        : {
+            people: (onlineGameState?.players ?? []).filter((p) => !p.isBot && p.id !== playerId).map(({ id, name }) => ({ id, name })),
+            blocked: blockedIds,
+            reported: reportedIds,
+            report: reportPlayer,
+            block: blockPlayer,
+          },
+    [isOffline, isSpectator, onlineGameState?.players, playerId, blockedIds, reportedIds, reportPlayer, blockPlayer],
+  );
 
   // Posições das cartas na tela (para animações)
   const cardRefs = useRef<Map<string, { x: number; y: number; card?: Card; element?: HTMLElement }>>(new Map());
@@ -153,7 +175,8 @@ export default function Game() {
   }, []);
 
   useEffect(() => {
-    if (incomingEmote) showEmote(incomingEmote.playerId, incomingEmote.emoteId);
+    if (incomingEmote && !blockedIds.has(incomingEmote.playerId)) showEmote(incomingEmote.playerId, incomingEmote.emoteId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bloquear alguém não pode repetir a última reação
   }, [incomingEmote, showEmote]);
 
   useEffect(() => {
@@ -481,7 +504,7 @@ export default function Game() {
 
         setRevealedOpponentCard({
           card: onlineRevealedCard.card,
-          playerName: onlineRevealedCard.playerName,
+          playerName: gameStateRef.current?.players.find((p) => p.id === onlineRevealedCard.targetPlayerId)?.name ?? onlineRevealedCard.playerName,
           timer: overlayTimer,
         });
         audioManager.playCardFlip();
@@ -746,7 +769,7 @@ export default function Game() {
 
   // Quem jogou online com você entra na lista de amigos e recentes do aparelho
   const tablemates = !isOffline && gameState && gameState.turnPhase !== "waiting"
-    ? gameState.players.filter((p) => !p.isBot && p.id !== playerId)
+    ? gameState.players.filter((p) => !p.isBot && p.id !== playerId && !blockedIds.has(p.id))
     : [];
   const tablematesKey = tablemates.map((p) => p.name).join("|");
   useEffect(() => {
@@ -835,11 +858,11 @@ export default function Game() {
       if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: "set_rules", rules }));
     },
   });
-  if (pregame) return pregame;
+  if (pregame) return <TablePeopleContext.Provider value={tablePeople}>{pregame}</TablePeopleContext.Provider>;
   if (!gameState) return <ConnectingScreen roomCode={roomCode} t={t} />;
 
   return (
-    <>
+    <TablePeopleContext.Provider value={tablePeople}>
     {/* Leitor de tela: só texto, fora da vista. A vez é anunciada à parte das jogadas */}
     <div className="sr-only" aria-live="polite" aria-atomic="true">{turnAnnouncement}</div>
     <div className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</div>
@@ -894,6 +917,6 @@ export default function Game() {
       weeklyDone={weeklyDone}
       albumNews={albumNews}
     />
-    </>
+    </TablePeopleContext.Provider>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { featureTranslations } from "@/contexts/i18n-features";
 import { RESET_CODE_MINUTES } from "@shared/accountService";
+import { REPORT_RETENTION_DAYS } from "@shared/moderationService";
 import { ROOM_RETENTION_DAYS } from "@shared/roomRetention";
 import { PRIVACY_POLICY } from "./privacyPolicy";
 
@@ -24,6 +25,13 @@ describe("política de privacidade", () => {
     for (const lang of ["pt", "es", "en"] as const) {
       const lines = PRIVACY_POLICY[lang].sections.flatMap((s) => s.body.flat());
       expect(lines.find((line) => line.startsWith(rows[lang]))).toMatch(new RegExp(`\\b${ROOM_RETENTION_DAYS} (dias|días|days)`));
+    }
+  });
+
+  it("o prazo das denúncias escrito no texto é o que o servidor usa", () => {
+    for (const lang of ["pt", "es", "en"] as const) {
+      const lines = PRIVACY_POLICY[lang].sections.flatMap((s) => s.body.flat());
+      expect(lines.find((line) => /^(Denúncias|Denuncias|Reports):/.test(line))).toMatch(new RegExp(`\\b${REPORT_RETENTION_DAYS} (dias|días|days)`));
     }
   });
 

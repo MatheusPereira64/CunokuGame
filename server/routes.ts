@@ -13,7 +13,9 @@ import {
   createEmptySession,
   createFilteringMessenger,
   executeBotTurn,
+  handleBlockPlayer,
   handleEmote,
+  handleReportPlayer,
   handleJoinMessage,
   handleWatchMessage,
   handlePlayerAction,
@@ -29,6 +31,8 @@ import { ensureRankSchema } from "./rankEnsure";
 import { handleFriendsApi } from "@shared/friendsApi";
 import { handleClubsApi } from "@shared/clubsApi";
 import { handleAdminApi } from "@shared/adminApi";
+import { handleModerationApi } from "@shared/moderationApi";
+import { createModerationStore } from "@shared/moderationService";
 import { handleAccountApi } from "@shared/accountApi";
 import { mailConfigFromEnv } from "@shared/mail";
 import { adminAccessFromEnv } from "@shared/adminService";
@@ -61,6 +65,8 @@ type RoomLive = {
 
 /** Chaves do push vindas do ambiente; sem elas nenhum aviso é enviado. */
 const pushConfig = pushConfigFromEnv(process.env as Record<string, string | undefined>);
+
+const moderationStore = createModerationStore(ensureRankSchema);
 
 export function registerRoutes(
   httpServer: Server,
@@ -206,7 +212,7 @@ export function registerRoutes(
   });
 
   // Amigos entre contas e presença online (mesma lógica do Worker, em shared/friendsApi)
-  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|club(\/[a-z]+)?|presence|push\/[a-z]+|admin\/[a-z]+|account\/[a-z]+)$/, async (req, res) => {
+  app.all(/^\/api\/rank\/(friends(\/[a-z]+)?|club(\/[a-z]+)?|presence|push\/[a-z]+|admin\/[a-z]+|moderation\/[a-z]+|account\/[a-z]+)$/, async (req, res) => {
     try {
       const db = await ensureRankSchema();
       if (!db) return res.status(503).json({ message: "Database unavailable" });
@@ -223,6 +229,7 @@ export function registerRoutes(
       const out =
         (await handleAccountApi({ ...common, access, mail, background: (work) => void work })) ??
         (await handleAdminApi({ ...common, access, searchParams })) ??
+        (await handleModerationApi({ ...common, access })) ??
         (await handlePushApi({ ...common, config: pushConfig })) ??
         (await handleClubsApi({ ...common, getWeekResults: (week) => competitionStore.getResultsForWeek(week) })) ??
         (await handleFriendsApi({
@@ -481,6 +488,7 @@ export function registerRoutes(
       },
       scheduleNextBotTurn,
       competitionStore,
+      moderationStore,
     );
   }
 
@@ -511,6 +519,12 @@ export function registerRoutes(
         return;
       case "emote":
         handleEmote(getOrCreateLive(roomCode).session, messenger, playerId, msg.emoteId);
+        return;
+      case "report_player":
+        await handleReportPlayer(getOrCreateLive(roomCode).session, messenger, moderationStore, roomCode, playerId, msg);
+        return;
+      case "block_player":
+        await handleBlockPlayer(getOrCreateLive(roomCode).session, moderationStore, playerId, msg.targetId);
         return;
     }
   }

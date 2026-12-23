@@ -1,24 +1,9 @@
 import { api } from "@shared/routes";
 import type { FriendInvite, FriendsList, FriendsWeekRow } from "@shared/friendsService";
-import { apiUrl } from "./gameServer";
-import { getRankToken } from "./rankAuth";
+import { accountCall as call, accountPost as post } from "./accountApi";
 
 export type { FriendInvite, FriendsList, FriendsWeekRow };
 export type { FriendView, FriendPerson } from "@shared/friendsService";
-
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getRankToken();
-  if (!token) throw new Error("unauthorized");
-  const res = await fetch(apiUrl(path), {
-    ...init,
-    headers: { "content-type": "application/json", Authorization: `Bearer ${token}`, ...(init.headers ?? {}) },
-  });
-  const body = (await res.json().catch(() => ({}))) as T & { message?: string };
-  if (!res.ok) throw new Error(body.message || `HTTP ${res.status}`);
-  return body;
-}
-
-const post = <T>(path: string, body: unknown) => call<T>(path, { method: "POST", body: JSON.stringify(body) });
 
 export const fetchFriends = () => call<FriendsList>(api.friends.list.path);
 export const fetchFriendsWeek = () => call<{ week: string; rows: FriendsWeekRow[] }>(api.friends.week.path);
@@ -38,6 +23,7 @@ export function waitingRoomFromLocation(pathname: string, search: string): strin
 export const FRIEND_ERRORS: Record<string, string> = {
   friend_not_found: "friendsAcc.error.notFound",
   friend_self: "friendsAcc.error.self",
+  friend_blocked: "moderation.error.blocked",
   friend_limit: "friendsAcc.error.limit",
   not_friends: "friendsAcc.error.notFriends",
 };

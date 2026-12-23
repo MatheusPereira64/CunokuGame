@@ -2,6 +2,8 @@
 const AUTH_ERRORS: Record<string, string> = {
   nickname_taken: "rank.error.nicknameTaken",
   invalid_credentials: "rank.error.credentials",
+  name_not_allowed: "moderation.nameNotAllowed",
+  account_suspended: "moderation.suspended",
   invalid_nickname: "rank.error.nickname",
   invalid_email: "rank.error.email",
   invalid_password: "rank.error.password",

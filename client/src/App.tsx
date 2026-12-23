@@ -21,6 +21,7 @@ import Stats from "@/pages/Stats";
 // Páginas abertas de vez em quando: carregadas só quando alguém entra nelas
 const Admin = lazy(() => import("@/pages/Admin"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
+const Support = lazy(() => import("@/pages/Support"));
 const DeleteAccount = lazy(() => import("@/pages/DeleteAccount"));
 import { parseInviteCode } from "@shared/invite";
 import { isNativeApp } from "@/lib/gameServer";
@@ -37,6 +38,13 @@ function Router() {
         {() => (
           <Suspense fallback={null}>
             <Privacy />
+          </Suspense>
+        )}
+      </Route>
+      <Route path="/suporte">
+        {() => (
+          <Suspense fallback={null}>
+            <Support />
           </Suspense>
         )}
       </Route>

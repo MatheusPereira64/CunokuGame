@@ -50,6 +50,18 @@ Precisa da conta do ranking e das chaves configuradas (ver docs/AVISOS_PUSH.md).
 - [ ] **Desligar** os avisos: nenhuma notificação chega mais.
 - [ ] iPhone pelo Safari: só funciona com o site na Tela de Início; sem isso aparece a dica.
 
+## 4c. Nomes, denúncia e bloqueio
+
+Precisa de dois aparelhos, cada um com a sua conta.
+
+- [ ] Entrar numa sala com um palavrão no nome: o jogo recusa e pede outro.
+- [ ] Na mesa online, a engrenagem mostra **Jogadores da mesa**. Denunciar o outro jogador: aparece o agradecimento.
+- [ ] Bloquear o outro jogador: o nome vira **Bloqueado** e as reações dele não aparecem mais. No aparelho dele nada muda.
+- [ ] Criar outra sala e passar o código: quem você bloqueou não consegue entrar.
+- [ ] Em Amigos, a pessoa aparece em **Bloqueados**; **Desbloquear** libera de novo.
+- [ ] Em `/admin`, com a sua conta de administrador, a denúncia aparece em **Denúncias**.
+- [ ] Configurações → **Suporte** abre a página com o contato.
+
 ## 5. Reconexão
 
 - [ ] Durante a partida, ligar o modo avião por ~10s no celular: no outro aparelho aparece o aviso de reconexão com a contagem.

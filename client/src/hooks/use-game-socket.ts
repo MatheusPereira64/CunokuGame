@@ -7,6 +7,7 @@ import { useI18n } from "@/contexts/i18n-context";
 import { wsUrl } from "@/lib/gameServer";
 import { getRankToken } from "@/lib/rankAuth";
 import { loadProfile } from "@/lib/playerProfile";
+import type { ReportReason } from "@/lib/moderation";
 
 /** O servidor responde em inglês; o jogador vê no idioma dele. */
 const SERVER_ERRORS: [RegExp, string][] = [
@@ -21,6 +22,18 @@ const SERVER_ERRORS: [RegExp, string][] = [
 function translateServerError(message: string, t: (key: string, vars?: Record<string, string>) => string): string {
   const match = SERVER_ERRORS.find(([pattern]) => pattern.test(message));
   return match ? t(match[1]) : message;
+}
+
+const blockedKey = (roomCode: string) => `blocked_${roomCode}`;
+
+/** Bloqueados nesta mesa: sem conta o servidor não guarda, e recarregar a página não pode desfazer. */
+function loadBlocked(roomCode: string): ReadonlySet<string> {
+  try {
+    const ids: unknown = JSON.parse(sessionStorage.getItem(blockedKey(roomCode)) || "[]");
+    return new Set(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
 }
 
 export function useGameSocket(roomCode: string, playerId: string, spectate = false) {
@@ -39,6 +52,20 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
   const [incomingEmote, setIncomingEmote] = useState<{ playerId: string; emoteId: string; at: number } | null>(null);
   const [matchReward, setMatchReward] = useState<MatchReward | null>(null);
   const [privateReveal, setPrivateReveal] = useState<{ reveals: { playerId: string; cards: Card[] }[]; durationMs: number } | null>(null);
+
+  const [blockedIds, setBlockedIds] = useState(() => loadBlocked(roomCode));
+  const [reportedIds, setReportedIds] = useState<ReadonlySet<string>>(new Set());
+  const blockedRef = useRef(blockedIds);
+  const addBlocked = useCallback((ids: string[]) => {
+    const next = new Set([...Array.from(blockedRef.current), ...ids]);
+    blockedRef.current = next;
+    setBlockedIds(next);
+    try {
+      sessionStorage.setItem(blockedKey(roomCode), JSON.stringify(Array.from(next)));
+    } catch {
+      /* sem armazenamento: vale até recarregar */
+    }
+  }, [roomCode]);
 
   useEffect(() => {
     if (!roomCode || !playerId) return;
@@ -163,7 +190,9 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
             console.log("Player joined notification:", (message as any).name);
             toastRef.current({
               title: tRef.current("net.playerJoined"),
-              description: tRef.current("net.playerJoinedDesc", { name: (message as any).name }),
+              description: tRef.current("net.playerJoinedDesc", {
+                name: blockedRef.current.has((message as any).playerId) ? tRef.current("moderation.blockedName") : (message as any).name,
+              }),
             });
             // Quando alguém entra, o servidor deve enviar lobby_state atualizado automaticamente
             // Não precisamos fazer nada aqui, apenas aguardar o lobby_state
@@ -204,6 +233,17 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
           case "emote":
             setIncomingEmote({ playerId: message.playerId, emoteId: message.emoteId, at: Date.now() });
             break;
+          case "muted_players":
+            addBlocked(message.ids);
+            break;
+          case "report_result":
+            if (message.ok) setReportedIds((ids) => new Set([...Array.from(ids), message.targetId]));
+            toastRef.current(
+              message.ok
+                ? { title: tRef.current("moderation.thanks") }
+                : { title: tRef.current("moderation.error.send"), variant: "destructive" },
+            );
+            break;
           case "match_reward":
             setMatchReward({ points: message.points, daily: message.daily });
             break;
@@ -239,7 +279,7 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
       window.removeEventListener("online", onOnline);
       ws?.close();
     };
-  }, [roomCode, playerId, spectate]);
+  }, [roomCode, playerId, spectate, addBlocked]);
 
   const sendAction = useCallback((action: GameAction) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
@@ -262,5 +302,21 @@ export function useGameSocket(roomCode: string, playerId: string, spectate = fal
     }
   }, []);
 
-  return { gameState, connected, sendAction, socketRef, revealedCard, setRevealedCard, swapInfo, setSwapInfo, sendEmote, incomingEmote, matchReward, privateReveal };
+  const reportPlayer = useCallback((targetId: string, reason: ReportReason) => {
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({ type: "report_player", targetId, reason }));
+      return;
+    }
+    toastRef.current({ title: tRef.current("moderation.error.send"), variant: "destructive" });
+  }, []);
+
+  /** Vale na hora neste aparelho; entre duas contas, o servidor também guarda. */
+  const blockPlayer = useCallback((targetId: string) => {
+    addBlocked([targetId]);
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({ type: "block_player", targetId }));
+    }
+  }, [addBlocked]);
+
+  return { blockedIds, reportedIds, reportPlayer, blockPlayer, gameState, connected, sendAction, socketRef, revealedCard, setRevealedCard, swapInfo, setSwapInfo, sendEmote, incomingEmote, matchReward, privateReveal };
 }

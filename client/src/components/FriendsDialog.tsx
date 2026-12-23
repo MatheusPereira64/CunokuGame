@@ -11,6 +11,7 @@ import { ClubTab } from "@/components/ClubTab";
 import { useI18n } from "@/contexts/i18n-context";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { fetchBlocked, unblockPlayer, type BlockedPerson } from "@/lib/moderation";
 import { fetchRankMe, isRankLoggedIn } from "@/lib/rankAuth";
 import type { ProfileAccent, ProfileIconId } from "@/lib/playerProfile";
 import {
@@ -74,6 +75,37 @@ function FriendRow({ friend, onRemove, onJoin }: { friend: FriendView; onRemove:
         </div>
       </div>
     </PersonLine>
+  );
+}
+
+/** Quem você bloqueou, com o botão de desfazer. Sem ninguém, não ocupa espaço. */
+function BlockedSection() {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [blocked, setBlocked] = useState<BlockedPerson[]>([]);
+  useEffect(() => {
+    fetchBlocked()
+      .then((r) => setBlocked(r.blocked))
+      .catch(() => undefined);
+  }, []);
+  if (blocked.length === 0) return null;
+  const undo = (id: number) =>
+    unblockPlayer(id)
+      .then(() => setBlocked((list) => list.filter((p) => p.blockId !== id)))
+      .catch(() => toast({ title: t("error.generic"), variant: "destructive" }));
+  return (
+    <section>
+      <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-gray-500">{t("moderation.blockedTitle")}</h3>
+      <ul className="space-y-1.5">
+        {blocked.map((p) => (
+          <PersonLine key={p.blockId} p={p}>
+            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => void undo(p.blockId)}>
+              {t("moderation.unblock")}
+            </Button>
+          </PersonLine>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -178,6 +210,7 @@ function FriendsTab({ list, myNickname, reload }: { list: FriendsList; myNicknam
           </ul>
         </section>
       )}
+      <BlockedSection />
     </div>
   );
 }

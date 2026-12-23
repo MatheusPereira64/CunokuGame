@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Accessibility, ArrowLeft, Download, Settings, ShieldCheck, Volume2 } from "lucide-react";
+import { Accessibility, ArrowLeft, Download, LifeBuoy, Settings, ShieldCheck, Volume2 } from "lucide-react";
 import { AccessibilityOptions } from "@/components/AccessibilityOptions";
 import { Button } from "@/components/Button";
 import { useInstallPrompt } from "@/components/InstallAppButton";
@@ -63,6 +63,7 @@ export function HomeSettingsDialog({ compact }: { compact: boolean }) {
             {canInstall && (
               <MenuRow compact={compact} icon={Download} label={t("install.addToHome")} onClick={() => void install()} />
             )}
+            <MenuRow compact={compact} icon={LifeBuoy} label={t("support.title")} onClick={() => setLocation("/suporte")} />
             <MenuRow compact={compact} icon={ShieldCheck} label={t("privacy.title")} onClick={() => setLocation("/privacidade")} />
             <p className="pt-2 text-center text-xs text-gray-500">
               {t("menu.copyright")}

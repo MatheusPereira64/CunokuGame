@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Bot, RefreshCw, User } from "lucide-react";
 import { UsagePanel } from "@/components/UsagePanel";
 import { useI18n } from "@/contexts/i18n-context";
 import { isRankLoggedIn } from "@/lib/rankAuth";
+import { decideReport, fetchReports, moderationErrorKey, type ModerationAction, type ReportedTarget } from "@/lib/moderation";
 import { cn } from "@/lib/utils";
 import {
   fetchAdminAccounts,
@@ -16,8 +17,8 @@ import {
   type AdminOverview,
 } from "@/lib/admin";
 
-type Tab = "overview" | "accounts" | "rooms";
-const TABS: Tab[] = ["overview", "accounts", "rooms"];
+type Tab = "overview" | "reports" | "accounts" | "rooms";
+const TABS: Tab[] = ["overview", "reports", "accounts", "rooms"];
 const SORTS: AccountSort[] = ["new", "games", "seen"];
 
 /** Painel só para quem cuida do jogo: números, contas e salas abertas. */
@@ -79,7 +80,7 @@ function AdminBody() {
   const [tab, setTab] = useState<Tab>("overview");
   return (
     <div>
-      <div className="mb-4 flex gap-1" role="tablist">
+      <div className="mb-4 flex flex-wrap gap-1" role="tablist">
         {TABS.map((id) => (
           <button
             key={id}
@@ -97,6 +98,7 @@ function AdminBody() {
         ))}
       </div>
       {tab === "overview" && <OverviewTab />}
+      {tab === "reports" && <ReportsTab />}
       {tab === "accounts" && <AccountsTab />}
       {tab === "rooms" && <RoomsTab />}
     </div>
@@ -129,6 +131,7 @@ function overviewTiles(data: AdminOverview): [string, number][] {
     ["admin.games30", data.metrics.totals["games"] ?? 0],
     ["admin.push", data.pushDevices],
     ["admin.clubs", data.clubs],
+    ["admin.reports", data.reports],
   ];
 }
 
@@ -217,6 +220,7 @@ function AccountsTab() {
                     <div className="text-xs text-gray-500">
                       {row.nickname ? `@${row.nickname}` : t("admin.noNickname")}
                       {row.hasEmail && ` · ${t("admin.emailLinked")}`}
+                      {row.suspended && <SuspendedTag id={row.id} />}
                     </div>
                   </td>
                   <td className="py-1.5 pr-2 text-right font-mono">{row.gamesPlayed}</td>
@@ -230,6 +234,26 @@ function AccountsTab() {
         </div>
       )}
     </div>
+  );
+}
+
+/** A conta suspensa sai da lista de denúncias; é daqui que ela volta. */
+function SuspendedTag({ id }: { id: string }) {
+  const { t } = useI18n();
+  const client = useQueryClient();
+  const [failed, setFailed] = useState(false);
+  const undo = () =>
+    decideReport({ action: "unsuspend", kind: "account", targetKey: id })
+      .then(() => client.invalidateQueries({ queryKey: ["admin"] }))
+      .catch(() => setFailed(true));
+  return (
+    <span className="font-bold text-red-700">
+      {" · "}
+      {t("admin.suspendedTag")}{" "}
+      <button type="button" className="text-indigo-700 underline underline-offset-2" onClick={() => void undo()}>
+        {t(failed ? "admin.error" : "admin.report.unsuspend")}
+      </button>
+    </span>
   );
 }
 
@@ -271,6 +295,100 @@ function RoomsTab() {
               ))}
             </div>
           </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** O que dá para fazer com cada alvo; convidado não tem conta, então só dá para encerrar. */
+function reportActions(target: ReportedTarget): ModerationAction[] {
+  if (target.kind === "guest" || target.currentName === null) return ["dismiss"];
+  if (target.kind === "club") return ["dismiss", "reset_name"];
+  return ["dismiss", "reset_name", target.suspended ? "unsuspend" : "suspend"];
+}
+
+function ReportCard({ target, onDone }: { target: ReportedTarget; onDone: () => void }) {
+  const { t, language } = useI18n();
+  const [confirming, setConfirming] = useState<ModerationAction | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const decide = async (action: ModerationAction) => {
+    if (confirming !== action) return setConfirming(action);
+    setBusy(true);
+    setError(null);
+    try {
+      await decideReport({ action, kind: target.kind, targetKey: target.targetKey });
+      onDone();
+    } catch (err) {
+      setError(moderationErrorKey(err));
+    } finally {
+      setBusy(false);
+      setConfirming(null);
+    }
+  };
+
+  const name = target.kind === "guest" ? target.reportedName : target.currentName ?? target.reportedName;
+  return (
+    <li className="rounded-xl border border-gray-200 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 break-words font-bold text-gray-900">
+          {name || "—"} {target.nickname && <span className="font-normal text-gray-500">@{target.nickname}</span>}
+        </span>
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+          {t(`admin.report.${target.kind}`)} · {target.count}
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-gray-600">
+        {Object.entries(target.reasons).map(([reason, n]) => `${t(`moderation.reason.${reason}`)} (${n})`).join(" · ")}
+        {" · "}
+        {timeAgo(target.lastAt, language) ?? "—"}
+      </p>
+      {target.reportedName !== name && <p className="text-xs text-gray-600">{t("admin.report.was", { name: target.reportedName })}</p>}
+      {target.kind !== "guest" && target.currentName === null && <p className="text-xs text-gray-600">{t("admin.report.gone")}</p>}
+      {target.suspended && <p className="text-xs font-bold text-red-700">{t("admin.report.suspended")}</p>}
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {reportActions(target).map((action) => (
+          <button
+            key={action}
+            type="button"
+            disabled={busy}
+            onClick={() => void decide(action)}
+            className={cn(
+              "min-h-11 rounded-lg px-3 text-xs font-bold disabled:opacity-50",
+              confirming === action ? "bg-red-700 text-white" : "bg-gray-100 text-gray-800 hover:bg-gray-200",
+            )}
+          >
+            {t(`admin.report.${confirming === action ? "confirm" : action}`)}
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert" className="mt-1 text-xs text-red-700">{t(error)}</p>}
+    </li>
+  );
+}
+
+function ReportsTab() {
+  const { t } = useI18n();
+  const client = useQueryClient();
+  const reports = useQuery({ queryKey: ["admin", "reports"], queryFn: fetchReports });
+  const targets = reports.data?.targets ?? [];
+  return (
+    <div className="space-y-3">
+      <div className="flex justify-end">
+        <RefreshButton onClick={() => void reports.refetch()} busy={reports.isFetching} />
+      </div>
+      {reports.isLoading && <Notice text={t("competition.loading")} />}
+      {reports.isError && <Notice text={t("admin.error")} />}
+      {reports.data && targets.length === 0 && <Notice text={t("admin.noReports")} />}
+      <ul className="space-y-2">
+        {targets.map((target) => (
+          <ReportCard
+            key={`${target.kind}:${target.targetKey}`}
+            target={target}
+            onDone={() => void client.invalidateQueries({ queryKey: ["admin"] })}
+          />
         ))}
       </ul>
     </div>

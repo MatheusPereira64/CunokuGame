@@ -4,6 +4,7 @@ import { usageSummary, type UsageSummary } from "./usageMetrics";
 import { ONLINE_WINDOW_MS } from "./friendsService";
 import type { GameState } from "./schema";
 import { normalizeEmail } from "./rank";
+import { countOpenReports } from "./moderationService";
 
 /**
  * Painel de administração: números do jogo, contas e salas em andamento.
@@ -71,6 +72,8 @@ export type AdminOverview = {
   accounts: { total: number; withNickname: number; withEmail: number; newThisWeek: number; seenThisWeek: number; onlineNow: number };
   pushDevices: number;
   clubs: number;
+  /** Jogadores e clubes com denúncia aberta */
+  reports: number;
   rooms: { waiting: number; playing: number };
   metrics: MetricsSummary;
   usage: UsageSummary;
@@ -100,6 +103,7 @@ export async function adminOverview(db: any, now: Date = new Date()): Promise<Ad
     },
     pushDevices: await countOf(db, sql`SELECT COUNT(*) AS n FROM rank_push_subs`),
     clubs: await countOf(db, sql`SELECT COUNT(*) AS n FROM rank_clubs`),
+    reports: await countOpenReports(db),
     rooms: {
       waiting: rooms.filter((r) => r.status === "waiting").length,
       playing: rooms.filter((r) => r.status === "playing").length,
@@ -116,6 +120,7 @@ export type AdminAccount = {
   gamesPlayed: number;
   wins: number;
   hasEmail: boolean;
+  suspended: boolean;
   createdAt: string | null;
   lastSeen: string | null;
 };
@@ -141,7 +146,7 @@ export async function adminAccounts(db: any, opts: { query?: string; sort?: Acco
   }[opts.sort ?? "new"] ?? sql`p.created_at DESC NULLS LAST`;
   const rows = rowsOf(
     await db.execute(sql`
-      SELECT p.id, p.nickname, p.display_name, p.games_played, p.wins, (p.email IS NOT NULL) AS has_email,
+      SELECT p.id, p.nickname, p.display_name, p.games_played, p.wins, (p.email IS NOT NULL) AS has_email, (p.suspended_at IS NOT NULL) AS suspended,
         p.created_at AT TIME ZONE 'UTC' AS created_at, pr.last_seen AT TIME ZONE 'UTC' AS last_seen
       FROM rank_players p
       LEFT JOIN rank_presence pr ON pr.player_id = p.id
@@ -157,6 +162,7 @@ export async function adminAccounts(db: any, opts: { query?: string; sort?: Acco
     gamesPlayed: Number(row.games_played) || 0,
     wins: Number(row.wins) || 0,
     hasEmail: row.has_email === true || row.has_email === "t",
+    suspended: row.suspended === true || row.suspended === "t",
     createdAt: iso(row.created_at),
     lastSeen: iso(row.last_seen),
   }));

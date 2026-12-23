@@ -5,12 +5,15 @@ import type { PublicProfileView } from "@shared/rank";
 import { ACHIEVEMENTS } from "@shared/achievements";
 import { BANNER_STYLES, FRAME_STYLES, type BannerId, type FrameId } from "@shared/cosmetics";
 import { Button } from "@/components/Button";
+import { ReportBlock } from "@/components/ReportBlock";
 import { RankBadge } from "@/components/RankBadge";
 import { useI18n } from "@/contexts/i18n-context";
 import { useToast } from "@/hooks/use-toast";
 import { apiUrl } from "@/lib/gameServer";
 import { copyToClipboard } from "@/lib/clipboard";
 import { getProfileAccent, getProfileIcon, type ProfileAccent, type ProfileIconId } from "@/lib/playerProfile";
+import { blockNickname, moderationErrorKey, reportNickname } from "@/lib/moderation";
+import { getRankToken, getSavedAccounts, isRankLoggedIn } from "@/lib/rankAuth";
 import { cn } from "@/lib/utils";
 
 /** Endereço do perfil público para compartilhar (Discord, WhatsApp…). */
@@ -59,6 +62,48 @@ export default function PublicProfile({ nickname }: { nickname: string }) {
         {load.status === "ok" && <ProfileCard profile={load.profile} onShare={share} />}
       </div>
     </div>
+  );
+}
+
+/** Denunciar ou bloquear pelo perfil. Pede conta; sem ela, leva ao suporte. No seu próprio perfil não aparece. */
+function ProfileModeration({ nickname }: { nickname: string }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const [reported, setReported] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  if (!isRankLoggedIn()) {
+    return (
+      <p className="text-center text-xs text-gray-600">
+        {t("moderation.needAccount")}{" "}
+        <Link href="/suporte" className="font-semibold text-indigo-700 underline underline-offset-2">{t("support.title")}</Link>
+      </p>
+    );
+  }
+  const token = getRankToken();
+  if (getSavedAccounts().some((a) => a.token === token && a.nickname === nickname)) return null;
+
+  const run = async (work: () => Promise<unknown>, done: () => void, success: string) => {
+    setBusy(true);
+    try {
+      await work();
+      done();
+      toast({ title: t(success) });
+    } catch (err) {
+      toast({ title: t(moderationErrorKey(err)), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ReportBlock
+      name={`@${nickname}`}
+      busy={busy}
+      reported={reported}
+      blocked={blocked}
+      onReport={(reason) => void run(() => reportNickname(nickname, reason), () => setReported(true), "moderation.thanks")}
+      onBlock={() => void run(() => blockNickname(nickname), () => setBlocked(true), "moderation.blockedDone")}
+    />
   );
 }
 
@@ -131,6 +176,9 @@ function ProfileCard({ profile, onShare }: { profile: PublicProfileView; onShare
         <Button variant="outline" className="flex-1" onClick={onShare}>
           <Copy className="mr-2 h-4 w-4" /> {t("profilePage.share")}
         </Button>
+      </div>
+      <div className="flex justify-center px-4 pb-3">
+        <ProfileModeration key={profile.nickname} nickname={profile.nickname} />
       </div>
     </div>
   );

@@ -99,6 +99,8 @@ async function eraseAccount(tx: any, id: string): Promise<string[]> {
   await tx.execute(sql`DELETE FROM rank_presence WHERE player_id = ${id}`);
   await tx.execute(sql`DELETE FROM rank_push_subs WHERE player_id = ${id}`);
   await tx.execute(sql`DELETE FROM rank_password_resets WHERE player_id = ${id}`);
+  await tx.execute(sql`DELETE FROM rank_blocks WHERE player_id = ${id} OR blocked_id = ${id}`);
+  await tx.execute(sql`DELETE FROM rank_reports WHERE reporter_key = ${id} OR (kind = 'account' AND target_key = ${id})`);
   await tx.execute(sql`DELETE FROM rank_sessions WHERE player_id = ${id}`);
   await tx.execute(sql`DELETE FROM rank_players WHERE id = ${id}`);
   return rooms;
@@ -227,5 +229,6 @@ export async function resetPassword(
     await tx.execute(sql`DELETE FROM rank_sessions WHERE player_id = ${row.id}`);
     return true;
   });
-  return changed ? startAccountSession(db, row) : invalidCode;
+  if (!changed) return invalidCode;
+  return row.suspendedAt ? { error: "account_suspended", status: 403 } : startAccountSession(db, row);
 }

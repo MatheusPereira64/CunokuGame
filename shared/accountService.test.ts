@@ -66,6 +66,11 @@ describe("excluir a conta", () => {
         ('OUTR', 'h', 'multiplayer', '{"winnerId":"x"}'::jsonb)
     `);
     await requestPasswordReset(db, { email: ana.email, language: "pt" }, async () => undefined);
+    await db.execute(sql`INSERT INTO rank_blocks (player_id, blocked_id) VALUES (${id}, ${bia.id}), (${bia.id}, ${id})`);
+    await db.execute(sql`
+      INSERT INTO rank_reports (kind, target_key, target_name, reporter_key, reason) VALUES
+        ('account', ${id}, 'ana', ${bia.id}, 'name'), ('account', ${bia.id}, 'bia', ${id}, 'name')
+    `);
 
     const forgotten: string[] = [];
     const result = await deleteAccount(db, ana.token, { password: OLD }, NOBODY, (codes) => void forgotten.push(...codes));

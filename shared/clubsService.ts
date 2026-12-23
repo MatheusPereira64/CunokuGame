@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { aggregateLeague, type ScoredResult } from "./competition";
 import { ONLINE_WINDOW_MS, type FriendPerson } from "./friendsService";
 import { normalizeNickname, rankFromWins } from "./rank";
+import { isOffensiveName } from "./nameFilter";
 import { randomInt } from "./secureRandom";
 
 /**
@@ -95,6 +96,7 @@ export async function createClub(
 ): Promise<{ code: string } | Fail> {
   const name = normalizeClubName(rawName);
   if (!name) return { error: "club_name_invalid", status: 400 };
+  if (isOffensiveName(name)) return { error: "name_not_allowed", status: 400 };
   if ((await clubIdOf(db, me)) != null) return { error: "club_already_member", status: 409 };
   const [taken] = rowsOf(await db.execute(sql`SELECT 1 FROM rank_clubs WHERE LOWER(name) = LOWER(${name}) LIMIT 1`));
   if (taken) return { error: "club_name_taken", status: 409 };

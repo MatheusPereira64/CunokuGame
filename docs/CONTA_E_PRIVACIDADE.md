@@ -3,6 +3,7 @@
 | Página | Endereço | Para que serve |
 | --- | --- | --- |
 | Política de privacidade | `/privacidade` | Link pedido pelas lojas e mostrado no cadastro e nas configurações |
+| Suporte | `/suporte` | Endereço de suporte das lojas: contato, denúncias e conta suspensa |
 | Excluir conta | `/excluir-conta` | Funciona no app e na web, sem instalar nada (exigência do Google Play) |
 
 No Play Console, use os endereços completos: `https://cunoku.cunokugame.workers.dev/privacidade` e `https://cunoku.cunokugame.workers.dev/excluir-conta`.

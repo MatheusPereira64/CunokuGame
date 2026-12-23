@@ -103,11 +103,27 @@ async function isMutual(db: Db, a: string, b: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+/** Quem bloqueou quem entre duas contas. */
+async function blockBetween(db: Db, me: string, other: string): Promise<"mine" | "theirs" | null> {
+  const rows = rowsOf(
+    await db.execute(sql`
+      SELECT player_id FROM rank_blocks
+      WHERE (player_id = ${me} AND blocked_id = ${other}) OR (player_id = ${other} AND blocked_id = ${me})
+    `),
+  );
+  if (rows.some((r) => String(r.player_id) === me)) return "mine";
+  return rows.length > 0 ? "theirs" : null;
+}
+
 /** Pede amizade pelo @usuário; se a pessoa já tinha pedido, vira amizade na hora. */
 export async function addFriend(db: Db, me: string, nickname: string): Promise<{ status: "requested" | "friends" } | Fail> {
   const friendId = await idByNickname(db, nickname);
   if (!friendId) return { error: "friend_not_found", status: 404 };
   if (friendId === me) return { error: "friend_self", status: 400 };
+  const block = await blockBetween(db, me, friendId);
+  if (block === "mine") return { error: "friend_blocked", status: 409 };
+  // Quem foi bloqueado não fica sabendo: para ele, a conta não aparece
+  if (block === "theirs") return { error: "friend_not_found", status: 404 };
   const [count] = rowsOf(await db.execute(sql`SELECT COUNT(*) AS n FROM rank_friends WHERE player_id = ${me}`));
   if (Number(count?.n) >= MAX_FRIENDS) return { error: "friend_limit", status: 400 };
   await db.execute(sql`INSERT INTO rank_friends (player_id, friend_id) VALUES (${me}, ${friendId}) ON CONFLICT DO NOTHING`);

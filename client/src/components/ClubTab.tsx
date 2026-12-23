@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Crown, LogOut, Plus, Shield, Users, X } from "lucide-react";
+import { Copy, Crown, Flag, LogOut, Plus, Shield, Users, X } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/ui/input";
 import { Avatar } from "@/components/Avatar";
 import { useI18n } from "@/contexts/i18n-context";
 import { useToast } from "@/hooks/use-toast";
+import { moderationErrorKey, reportClubName } from "@/lib/moderation";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import type { ProfileAccent, ProfileIconId } from "@/lib/playerProfile";
@@ -57,6 +58,37 @@ function MemberRow({ m, canKick, onKick }: { m: ClubMember; canKick: boolean; on
   );
 }
 
+/** Denúncia do nome de um clube: o primeiro toque pede confirmação. */
+function ReportClubButton({ name }: { name: string }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [step, setStep] = useState<"idle" | "confirm" | "sent">("idle");
+  if (step === "sent") return null;
+  const send = () => {
+    setStep("sent");
+    reportClubName(name)
+      .then(() => toast({ title: t("moderation.thanks") }))
+      .catch((err) => {
+        setStep("idle");
+        toast({ title: t(moderationErrorKey(err)), variant: "destructive" });
+      });
+  };
+  return step === "confirm" ? (
+    <Button size="sm" variant="outline" className="h-7 px-2 text-xs text-red-700" onClick={send}>
+      {t("moderation.report")}
+    </Button>
+  ) : (
+    <button
+      type="button"
+      className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600"
+      aria-label={t("moderation.reportClub", { name })}
+      onClick={() => setStep("confirm")}
+    >
+      <Flag className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
 function ClubsWeek({ rows }: { rows: ClubsWeekRow[] | null }) {
   const { t } = useI18n();
   return (
@@ -78,6 +110,7 @@ function ClubsWeek({ rows }: { rows: ClubsWeekRow[] | null }) {
                 {r.members}
               </span>
               <span className="shrink-0 whitespace-nowrap text-right font-mono font-bold text-indigo-900">{r.points} pts</span>
+              {!r.mine && <ReportClubButton name={r.name} />}
             </li>
           ))}
         </ol>

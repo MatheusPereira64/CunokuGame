@@ -6,7 +6,9 @@ import {
   createFilteringMessenger,
   deserializeBots,
   executeBotTurn,
+  handleBlockPlayer,
   handleEmote,
+  handleReportPlayer,
   handleJoinMessage,
   handleWatchMessage,
   handlePlayerAction,
@@ -22,6 +24,7 @@ import {
 } from "../../server/roomHandlers";
 import { createCompetitionStore, createStorage } from "./storage";
 import { WS_REPLACED_CODE } from "../../shared/roomCode";
+import { createModerationStore } from "../../shared/moderationService";
 import { createDb, ensureSchema } from "./db";
 import { notifyAccount, pushConfigFromEnv } from "../../shared/push/pushStore";
 import { maybeTurnPush } from "../../shared/push/notices";
@@ -304,8 +307,17 @@ export class RoomDurableObject extends DurableObject<Env> {
       this.sender(ws),
       (c, s) => this.scheduleBot(c, s),
       createCompetitionStore(this.env),
+      this.moderation(),
     );
     await this.saveSession();
+  }
+
+  private moderation() {
+    return createModerationStore(async () => {
+      const db = createDb(this.env);
+      if (db) await ensureSchema(db);
+      return db;
+    });
   }
 
   /** Mensagens de quem já entrou na sala. */
@@ -328,6 +340,12 @@ export class RoomDurableObject extends DurableObject<Env> {
         break;
       case "emote":
         handleEmote(this.session, messenger, playerId, msg.emoteId);
+        return;
+      case "report_player":
+        await handleReportPlayer(this.session, messenger, this.moderation(), roomCode, playerId, msg);
+        return;
+      case "block_player":
+        await handleBlockPlayer(this.session, this.moderation(), playerId, msg.targetId);
         return;
       default:
         return;

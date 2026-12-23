@@ -48,12 +48,14 @@ app.use((req, res, next) => {
   next();
 });
 
-/** Apaga as mesas online antigas ao subir e uma vez por dia. No Cloudflare quem faz isso é o cron do Worker. */
+/** Apaga as mesas online e as denúncias antigas ao subir e uma vez por dia. No Cloudflare quem faz isso é o cron do Worker. */
 function scheduleRoomCleanup(db: unknown) {
   const run = async () => {
     try {
       const { purgeOldRooms } = await import("@shared/roomRetention");
       const removed = await purgeOldRooms(db);
+      const { purgeOldReports } = await import("@shared/moderationService");
+      await purgeOldReports(db as never);
       if (removed > 0) log(`Old rooms removed: ${removed}`);
     } catch (err: any) {
       log(`Warning: Could not remove old rooms: ${err.message}`);

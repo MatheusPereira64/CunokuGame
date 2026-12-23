@@ -17,6 +17,7 @@ import { handleFriendsApi } from "../../shared/friendsApi";
 import { handleClubsApi } from "../../shared/clubsApi";
 import { handlePushApi } from "../../shared/pushApi";
 import { handleAdminApi } from "../../shared/adminApi";
+import { handleModerationApi } from "../../shared/moderationApi";
 import { handleAccountApi } from "../../shared/accountApi";
 import { mailConfigFromEnv } from "../../shared/mail";
 import { adminAccessFromEnv } from "../../shared/adminService";
@@ -115,6 +116,8 @@ async function dispatchRankRoute(request: Request, env: Env, db: RankDb, path: s
   if (account) return json(account.body, account.status);
   const admin = await handleAdminApi({ ...common, access, searchParams: new URL(request.url).searchParams });
   if (admin) return json(admin.body, admin.status);
+  const moderation = await handleModerationApi({ ...common, access });
+  if (moderation) return json(moderation.body, moderation.status);
   const push = await handlePushApi({ ...common, config: pushConfig });
   if (push) return json(push.body, push.status);
   const clubs = await handleClubsApi({ ...common, getWeekResults: (week) => createCompetitionStore(env).getResultsForWeek(week) });

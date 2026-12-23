@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { generateRoomCode, newPlayerId } from "../../shared/roomCode";
+import { allowedName } from "../../shared/nameFilter";
 import {
   advanceQueue,
   commitMatch,
@@ -104,7 +105,7 @@ export class MatchQueueDurableObject extends DurableObject<Env> {
       const ticket: QueueTicket = {
         ticketId: newPlayerId(),
         playerId: newPlayerId(),
-        playerName,
+        playerName: allowedName(playerName) || "Player",
         joinedAt: now,
       };
       state = enqueueTicket(state, ticket, now);
