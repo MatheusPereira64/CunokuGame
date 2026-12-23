@@ -20,10 +20,12 @@ import Stats from "@/pages/Stats";
 
 // Páginas abertas de vez em quando: carregadas só quando alguém entra nelas
 const Admin = lazy(() => import("@/pages/Admin"));
+const Challenge = lazy(() => import("@/pages/Challenge"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Support = lazy(() => import("@/pages/Support"));
 const DeleteAccount = lazy(() => import("@/pages/DeleteAccount"));
 import { parseInviteCode } from "@shared/invite";
+import { challengePathFromUrl } from "@/lib/challengeLink";
 import { isNativeApp } from "@/lib/gameServer";
 
 function Router() {
@@ -31,6 +33,13 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/join/:code">{(params) => <JoinInvite code={params.code ?? ""} />}</Route>
+      <Route path="/desafio/:code">
+        {(params) => (
+          <Suspense fallback={null}>
+            <Challenge code={params.code ?? ""} />
+          </Suspense>
+        )}
+      </Route>
       <Route path="/game/:code" component={Game} />
       <Route path="/p/:nickname">{(params) => <PublicProfile nickname={params.nickname ?? ""} />}</Route>
       <Route path="/estatisticas" component={Stats} />
@@ -73,6 +82,8 @@ function DeepLinkListener() {
     let remove: (() => void) | undefined;
     void import("@capacitor/app")
       .then(({ App }) => App.addListener("appUrlOpen", ({ url }) => {
+        const challenge = challengePathFromUrl(url);
+        if (challenge) return window.location.assign(challenge);
         const code = parseInviteCode(url);
         if (code) window.location.assign(`/join/${code}`);
       }))

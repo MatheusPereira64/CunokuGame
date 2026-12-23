@@ -63,6 +63,8 @@ export function recordPlayStyleGame(matchKey: string): void {
 
 /** Bots do Reflexo ganham o nome da opção: "Reflexo", "Reflexo 2"... */
 export function nameMirrorBots(state: GameState, baseName: string): void {
+  // O Reflexo joga como você: no aparelho de um amigo seria outro bot, então não vira desafio
+  delete state.seed;
   state.players
     .filter((p) => p.isBot)
     .forEach((p, i) => {

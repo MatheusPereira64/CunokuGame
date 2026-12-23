@@ -32,6 +32,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="cunoku" android:host="join" />
+                <data android:scheme="cunoku" android:host="desafio" />
             </intent-filter>
 
             <intent-filter>
@@ -39,6 +40,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="cunoku.cunokugame.workers.dev" android:pathPrefix="/join" />
+                <data android:scheme="https" android:host="cunoku.cunokugame.workers.dev" android:pathPrefix="/desafio" />
             </intent-filter>
 
         </activity>

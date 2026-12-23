@@ -54,7 +54,10 @@ export interface GameState {
   isFinalRound?: boolean; // Se está na rodada final
   /** Jogadores que erraram o descarte fora da vez com a mão cheia e perdem a próxima vez. */
   skipNextTurnIds?: string[];
-  seed?: string | null; // Seed do desafio diário (nunca enviada aos clientes)
+  /** Semente do baralho e das decisões: desafio diário (nunca enviada aos clientes) e partidas offline. */
+  seed?: string | null;
+  /** Offline, aberta por um link de desafio: a pontuação do amigo a bater */
+  challenge?: { points: number };
   dailyDay?: string | null; // Dia (UTC) do desafio diário; ausente em partidas comuns
   /** Último uso do Vento, público para todos verem; count identifica cada uso. */
   lastWind?: { count: number; byId: string; targetId: string } | null;

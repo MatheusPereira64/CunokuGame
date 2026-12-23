@@ -15,6 +15,8 @@ function tutorialCard(rank: Rank, suit: Card["suit"]): Card {
  */
 export function createTutorialGame(playerName: string): { gameState: GameState; playerId: string } {
   const { gameState, playerId } = createOfflineGame(playerName, 1, "medium");
+  // As cartas são arrumadas à mão: a semente não repete esta partida
+  delete gameState.seed;
   const me = gameState.players.find((p) => p.id === playerId)!;
   me.hand = [tutorialCard("10", "spades"), tutorialCard("9", "hearts"), tutorialCard("J", "diamonds"), tutorialCard("8", "clubs")];
   // O baralho sai pelo fim: você compra o 7, o bot o 6, você o Rei, o bot o 5, você a Dama

@@ -3,7 +3,8 @@ import { finalRoundsOf, powerEnabled, settleTournament } from "@shared/roomRules
 import { decideWinner } from "@shared/teams";
 import { rememberAbilityReveal } from "@shared/botMemory";
 import { BotPlayer } from "@/utils/botPlayer";
-import { randomFloat, randomInt, shuffleInPlace } from "@shared/secureRandom";
+import { shuffleInPlace } from "@shared/secureRandom";
+import { stateRandom } from "@shared/seededRandom";
 import {
   abilityTouchesSealedCard,
   applyForcedTrade,
@@ -67,7 +68,7 @@ function recycleDeck(newState: GameState): boolean {
   const topDiscard = newState.discardPile.pop();
   newState.deck = [...newState.discardPile];
   newState.discardPile = topDiscard ? [topDiscard] : [];
-  shuffleInPlace(newState.deck);
+  shuffleInPlace(newState.deck, stateRandom(newState, "reshuffle"));
   return true;
 }
 
@@ -136,7 +137,7 @@ function applyPlayerTargetAbility(newState: GameState, player: Player, action: A
   }
   if (rank === "Q") {
     if (!target || target.id === playerId) return false;
-    applyQueen(newState, player, target, randomFloat);
+    applyQueen(newState, player, target, stateRandom(newState, "queen"));
     newState.logs.push(`${player.name} usou a Rainha em ${target.name}`);
   }
   if (rank === "K") {
@@ -183,7 +184,7 @@ function useDrawnAbility(newState: GameState, player: Player, action: AbilityAct
 /** Valete: vai para o descarte e a nova carta precisa substituir uma da mão. */
 function useJack(newState: GameState, player: Player, playerId: string): GameState {
   const jack = newState.drawnCard!;
-  const next = drawForPower(newState, randomFloat);
+  const next = drawForPower(newState, stateRandom(newState, "jack"));
   newState.discardPile.push(jack);
   newState.logs.push(`${player.name} usou o Valete e comprou mais uma carta`);
   newState.drawnCard = next;
@@ -203,7 +204,7 @@ function useJoker(newState: GameState, player: Player, action: AbilityAction, pl
     newState.logs.push(`${player.name} usou o Coringa para ver as cartas de todos`);
     return newState;
   }
-  if (!applyForcedTrade(newState, playerId, action.targetPlayerId, action.targetCardIndex, randomFloat)) return newState;
+  if (!applyForcedTrade(newState, playerId, action.targetPlayerId, action.targetCardIndex, stateRandom(newState, "joker"))) return newState;
   const target = newState.players.find((p) => p.id === action.targetPlayerId);
   newState.logs.push(`${player.name} forçou ${target?.name} a trocar uma carta`);
   newState.discardPile.push(newState.drawnCard!);
@@ -233,8 +234,9 @@ function swapCards(newState: GameState, player: Player, action: AbilityAction, p
   const first = action.targetPlayerId2 ? newState.players.find(p => p.id === action.targetPlayerId) : player;
   const second = newState.players.find(p => p.id === (action.targetPlayerId2 ?? action.targetPlayerId));
   if (!first || !second || first.id === second.id) return;
-  const firstIndex = action.targetCardIndex ?? randomInt(first.hand.length);
-  const secondIndex = (action.targetPlayerId2 ? action.targetCardIndex3 : action.targetCardIndex2) ?? randomInt(second.hand.length);
+  const random = stateRandom(newState, "swap");
+  const firstIndex = action.targetCardIndex ?? Math.floor(random() * first.hand.length);
+  const secondIndex = (action.targetPlayerId2 ? action.targetCardIndex3 : action.targetCardIndex2) ?? Math.floor(random() * second.hand.length);
   if (!cardInHand(first, firstIndex) || !cardInHand(second, secondIndex)) return;
   const firstCard = first.hand[firstIndex];
   first.hand[firstIndex] = second.hand[secondIndex];
@@ -249,7 +251,7 @@ function windOnOpponent(newState: GameState, player: Player, action: AbilityActi
   if (!action.targetPlayerId || action.targetPlayerId === playerId) return;
   const target = newState.players.find(p => p.id === action.targetPlayerId);
   if (!target) return;
-  applyWind(newState, playerId, target, randomFloat);
+  applyWind(newState, playerId, target, stateRandom(newState, "wind"));
   newState.logs.push(`${player.name} usou o Vento nas cartas de ${target.name}`);
 }
 

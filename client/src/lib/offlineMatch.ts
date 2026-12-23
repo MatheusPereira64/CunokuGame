@@ -1,6 +1,7 @@
 import type { GameState } from "@shared/schema";
 import { DEFAULT_RULES } from "@shared/roomRules";
 import { createOfflineGame } from "@/utils/localGame";
+import type { ChallengeLink } from "@/lib/challengeLink";
 
 export type OfflineLevel = "easy" | "medium" | "hard";
 /** Partidas offline especiais, marcadas à parte do estado */
@@ -19,4 +20,15 @@ export function prepareOfflineMatch(match: { gameState: GameState; playerId: str
 /** Fila rápida vazia: mesa padrão contra dois bots, sem perguntar nada. */
 export function prepareQueueBotsMatch(playerName: string): string {
   return prepareOfflineMatch(createOfflineGame(playerName, 2, "medium", { rules: DEFAULT_RULES }), "medium");
+}
+
+/** Desafio de um amigo: mesmo baralho, mesmos bots, mesma dificuldade e mesmas regras. */
+export function prepareChallengeMatch(playerName: string, link: ChallengeLink): string {
+  const match = createOfflineGame(playerName, link.botIds.length, link.level, {
+    rules: { ...DEFAULT_RULES, finalRounds: link.finalRounds, powersOff: link.powersOff, teams: link.teams },
+    seed: link.seed,
+    botIds: link.botIds,
+    challenge: { points: link.points },
+  });
+  return prepareOfflineMatch(match, link.level);
 }

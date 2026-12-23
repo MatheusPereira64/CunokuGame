@@ -105,7 +105,13 @@ Precisa de dois aparelhos, cada um com a sua conta.
 - [ ] Música e efeitos ligam/desligam separadamente.
 - [ ] Nada fica embaixo do entalhe (notch) ou da barra de gestos, em pé e deitado.
 
-## 9. Navegador (site)
+## 9. Desafio e fila com bots
+
+- [ ] No fim de uma partida contra bots, **Desafiar amigo** abre a janela de compartilhar com o texto e o link.
+- [ ] O link abre a tela do desafio (no app instalado e no navegador), e o final diz se a pontuação foi batida.
+- [ ] Sozinho na **Fila rápida** por 30 segundos, aparece **Jogar com bots**, e a partida começa na hora.
+
+## 10. Navegador (site)
 
 - [ ] O site abre sempre na versão mais nova (sem aviso de "nova versão para baixar").
 - [ ] Aparece o convite "experimente o app", com os links do APK e do iPhone; fechar o convite esconde por alguns dias.

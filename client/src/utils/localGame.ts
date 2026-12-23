@@ -1,11 +1,12 @@
 import { GameState, Player, Card } from "@shared/schema";
 import { randomUUID, shuffleInPlace } from "@shared/secureRandom";
-import { botPlayerFields, pickBotProfiles } from "@shared/botRoster";
+import { BOT_ROSTER, botPlayerFields, pickBotProfiles, type BotProfile } from "@shared/botRoster";
+import { seededRandom } from "@shared/seededRandom";
 
 /**
  * Cria um baralho completo (ou múltiplos baralhos)
  */
-function createDeck(numberOfDecks: number = 1): Card[] {
+function createDeck(numberOfDecks: number, random: () => number): Card[] {
   const SUITS = ["hearts", "diamonds", "clubs", "spades"] as const;
   const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"] as const;
   
@@ -31,7 +32,7 @@ function createDeck(numberOfDecks: number = 1): Card[] {
   }
   
   // Shuffle
-  shuffleInPlace(deck);
+  shuffleInPlace(deck, random);
   
   return deck;
 }
@@ -51,9 +52,11 @@ function getCardValue(rank: string): number {
 /**
  * Cria jogadores bots
  */
-function createBotPlayers(count: number, difficulty: "easy" | "medium" | "hard"): Player[] {
+function createBotPlayers(count: number, difficulty: "easy" | "medium" | "hard", botIds?: readonly string[]): Player[] {
   // Nome, ícone e raridade vêm do elenco; os raros só aparecem nas dificuldades mais altas
-  const profiles = pickBotProfiles(count, difficulty);
+  const profiles = botIds
+    ? botIds.map((id) => BOT_ROSTER.find((bot) => bot.id === id)).filter((bot): bot is BotProfile => !!bot)
+    : pickBotProfiles(count, difficulty);
   return Array.from({ length: count }).map((_, i) => ({
     id: randomUUID(),
     name: `Bot ${i + 1}`,
@@ -74,9 +77,14 @@ export function createOfflineGame(
   botCount: number,
   botDifficulty: "easy" | "medium" | "hard",
   /** Regras e torneio (offline, escolhidos ao criar; na revanche, herdados da partida anterior) */
-  extras: Pick<GameState, "rules" | "tournament"> = {},
+  extras: Pick<GameState, "rules" | "tournament" | "seed" | "challenge"> & {
+    /** Desafio de um amigo: os mesmos bots, na mesma ordem */
+    botIds?: readonly string[];
+  } = {},
 ): { gameState: GameState; playerId: string } {
   const playerId = randomUUID();
+  // Toda partida sai de uma semente: com ela, o link de desafio repete as mesmas cartas
+  const seed = extras.seed ?? randomUUID().replaceAll("-", "").slice(0, 12);
   
   // Cria jogador humano
   const humanPlayer: Player = {
@@ -90,7 +98,7 @@ export function createOfflineGame(
   };
   
   // Cria bots
-  const botPlayers = createBotPlayers(botCount, botDifficulty);
+  const botPlayers = createBotPlayers(botCount, botDifficulty, extras.botIds);
   
   // Combina jogadores (humano primeiro)
   const players = [humanPlayer, ...botPlayers];
@@ -98,7 +106,7 @@ export function createOfflineGame(
   // Cria baralho baseado no número de jogadores
   // Para cada jogador adicional além de 2, adiciona mais um baralho completo
   const numberOfDecks = Math.max(1, Math.ceil(players.length / 2));
-  const deck = createDeck(numberOfDecks);
+  const deck = createDeck(numberOfDecks, seededRandom(seed));
   
   players.forEach(player => {
     player.hand = [];
@@ -126,6 +134,8 @@ export function createOfflineGame(
     logs: [`Game started! ${playerName} vs ${botCount} bot(s). Deck size: ${deck.length + 1} cards (${numberOfDecks} deck${numberOfDecks > 1 ? 's' : ''})`],
     finalRoundDeclarerId: null,
     isFinalRound: false,
+    seed,
+    ...(extras.challenge ? { challenge: extras.challenge } : {}),
     ...(extras.rules ? { rules: extras.rules } : {}),
     ...(extras.tournament ? { tournament: extras.tournament } : {}),
   };

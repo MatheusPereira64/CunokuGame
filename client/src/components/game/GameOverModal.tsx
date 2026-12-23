@@ -7,7 +7,7 @@ import type { GameState } from "@shared/schema";
 import { rematchLabelKey, TournamentStandings } from "./TournamentStandings";
 import { Button } from "@/components/Button";
 import { cn } from "@/lib/utils";
-import { Award, Share2, Trophy } from "lucide-react";
+import { Award, Share2, Swords, Trophy } from "lucide-react";
 import { useState } from "react";
 import { drawResultCard, resultCardModel, shareResultImage } from "@/lib/resultImage";
 import { FEAT_REWARDS, type FeatId } from "@shared/matchFeats";
@@ -25,6 +25,9 @@ import {
 import { loadProfile } from "@/lib/playerProfile";
 import { countsForGlobalRank, isRankLoggedIn } from "@/lib/rankAuth";
 import { useToast } from "@/hooks/use-toast";
+import { challengeFromMatch, challengeUrl } from "@/lib/challengeLink";
+import { shareLink } from "@/lib/shareLink";
+import { ChallengeResult } from "./ChallengeResult";
 import { DEFAULT_CLOUD_SERVER } from "@/lib/gameServer";
 import { copyToClipboard } from "@/lib/clipboard";
 
@@ -69,12 +72,29 @@ export function GameOverModal({
   albumNews = [],
 }: GameOverModalProps) {
   const isCompact = useIsCompactGame();
+  const { t } = useI18n();
   const { toast } = useToast();
 
   const [sharing, setSharing] = useState(false);
 
+  // Contra bots: o link repete as mesmas cartas para um amigo tentar bater a pontuação
+  const level = (sessionStorage.getItem(`offline_difficulty_${localPlayerId}`) as "easy" | "medium" | "hard" | null) ?? "medium";
+  const challenge = isOffline && state && localPlayerId ? challengeFromMatch(state, localPlayerId, level) : null;
+  const challengeText = challenge ? t("friendChallenge.share", { score: String(challenge.points) }) : "";
+
+  /** Deitado e com o quarto botão, compartilhar vira só o ícone: assim cabe tudo em uma linha */
+  const tightRow = isCompact && !!challenge;
+
+  const sendChallenge = async () => {
+    if (!challenge) return;
+    const outcome = await shareLink(challengeText, challengeUrl(challenge));
+    if (outcome === "copied") toast({ title: t("friendChallenge.copied"), description: t("friendChallenge.copiedDesc") });
+    if (outcome === "failed") toast({ title: t("error.generic"), variant: "destructive" });
+  };
+
   /** Texto que acompanha a imagem: o do desafio diário traz posição e sequência. */
   const shareText = () => {
+    if (challenge) return `${challengeText}\n${challengeUrl(challenge)}`;
     const myScore = String(players.find((p) => p.id === localPlayerId)?.score ?? 0);
     const text =
       reward?.daily && dailyDay
@@ -112,7 +132,6 @@ export function GameOverModal({
       setSharing(false);
     }
   };
-  const { t } = useI18n();
   const winnerName = players.find((p) => p.id === winnerId)?.name || "";
   const profile = loadProfile();
 
@@ -144,6 +163,7 @@ export function GameOverModal({
 
         <ScoreReveal players={players} winnerId={winnerId} localPlayerId={localPlayerId} localProfile={profile} compact={isCompact} />
 
+        {state?.challenge && <ChallengeResult mine={players.find((p) => p.id === localPlayerId)?.score ?? 0} target={state.challenge.points} />}
         {state && <TeamResult state={state} />}
         {state?.tournament && <TournamentStandings state={state} localPlayerId={localPlayerId} />}
 
@@ -190,15 +210,21 @@ export function GameOverModal({
         )}
 
         {/* No celular deitado os botões ficam lado a lado: assim cabem sem rolar */}
-        <div className={cn("flex gap-2", isCompact ? "flex-row [&>*]:flex-1" : "flex-col")}>
+        <div className={cn("flex gap-2", isCompact ? "flex-row [&>*]:flex-1" : "flex-col", tightRow && "gap-1.5 [&>*]:px-2 [&>*]:text-sm")}>
           {onRematch && (
             <Button onClick={onRematch} className="w-full">
               {t(state ? rematchLabelKey(state) : "game.playAgain")}
             </Button>
           )}
-          <Button variant="secondary" onClick={() => void shareResult()} disabled={sharing} className="w-full gap-2">
+          {challenge && (
+            <Button variant="secondary" onClick={() => void sendChallenge()} className="w-full gap-2">
+              {!isCompact && <Swords className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              {t("friendChallenge.button")}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => void shareResult()} disabled={sharing} className={cn("w-full gap-2", tightRow && "!w-11 !flex-none")} aria-label={tightRow ? t("daily.share") : undefined}>
             <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {t("daily.share")}
+            {!tightRow && t("daily.share")}
           </Button>
           <Button variant={onRematch ? "outline" : "primary"} onClick={onBackHome} className="w-full">
             {t("game.backToHome")}
