@@ -125,3 +125,20 @@ test("painel mostra as denúncias e só age no segundo toque", async ({ page }) 
   await page.getByRole("button", { name: "Toque de novo para confirmar" }).click();
   await expect.poll(() => sent).toEqual([{ path: "moderation/decide", body: { action: "suspend", kind: "account", targetKey: "p2" } }]);
 });
+
+test("cadastro só segue com a idade confirmada", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", (req) => calls.push(new URL(req.url()).pathname));
+  await page.goto("/?tab=profile");
+  await dismissOverlays(page);
+  await page.getByRole("button", { name: /Editar perfil e conta/ }).click();
+  await page.getByRole("button", { name: /conta/i }).last().click();
+  await page.getByLabel("E-mail").fill("ana@teste.dev");
+  await page.getByLabel("Senha").fill("senha-de-teste");
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await expect(page.getByText(/é preciso ter 16 anos ou mais/)).toBeVisible();
+  expect(calls).not.toContain("/api/rank/register");
+  await page.getByLabel("Tenho 16 anos ou mais").check();
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await expect.poll(() => calls).toContain("/api/rank/register");
+});

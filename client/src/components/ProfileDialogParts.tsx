@@ -13,6 +13,7 @@ import { CHART_DAYS, PROFILE_ACCENTS, recentDailyStats, type PlayerProfile, type
 import type { PublicRankProfile, SavedAccount } from "@/lib/rankAuth";
 import { ArrowLeft, Check, Globe, Lock, X } from "lucide-react";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { MIN_ACCOUNT_AGE } from "@/lib/minAge";
 import { ACHIEVEMENTS, progressValue, type AchievementProgress } from "@shared/achievements";
 import { BANNER_IDS, BANNER_STYLES, FRAME_IDS, FRAME_STYLES, TITLE_IDS, isCosmeticUnlocked, type FrameId } from "@shared/cosmetics";
 
@@ -505,7 +506,7 @@ export function SavedAccountsList({ savedAccounts, switchingId, handleUseSaved, 
   );
 }
 
-export function AuthFields({ isLandscapeMenu, authMode, email, setEmail, password, setPassword, authError, handleAuth, warnNoReset, onForgot }: { isLandscapeMenu: boolean; authMode: "login" | "register"; email: string; setEmail: (v: string) => void; password: string; setPassword: (v: string) => void; authError: string | null; handleAuth: () => Promise<void>; warnNoReset: boolean; /** Só com o envio de e-mail ligado no servidor */ onForgot?: () => void }) {
+export function AuthFields({ isLandscapeMenu, authMode, email, setEmail, password, setPassword, ageConfirmed, setAgeConfirmed, authError, handleAuth, warnNoReset, onForgot }: { isLandscapeMenu: boolean; authMode: "login" | "register"; email: string; setEmail: (v: string) => void; password: string; setPassword: (v: string) => void; ageConfirmed: boolean; setAgeConfirmed: (v: boolean) => void; authError: string | null; handleAuth: () => Promise<void>; warnNoReset: boolean; /** Só com o envio de e-mail ligado no servidor */ onForgot?: () => void }) {
   const { t } = useI18n();
   return (
     <>
@@ -540,6 +541,17 @@ export function AuthFields({ isLandscapeMenu, authMode, email, setEmail, passwor
           />
         </div>
       </div>
+      {authMode === "register" && (
+        <label className="flex min-h-11 items-center gap-2.5 text-sm text-gray-800">
+          <input
+            type="checkbox"
+            checked={ageConfirmed}
+            onChange={(e) => setAgeConfirmed(e.target.checked)}
+            className="h-5 w-5 shrink-0 accent-indigo-600"
+          />
+          <span>{t("rank.ageConfirm", { age: String(MIN_ACCOUNT_AGE) })}</span>
+        </label>
+      )}
       {authMode === "register" && (
         <p className="text-xs text-gray-600">
           {t("rank.registerHint")} {warnNoReset && `${t("rank.registerNoReset")} `}

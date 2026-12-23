@@ -1,4 +1,5 @@
 import type { Language } from "@/contexts/i18n-context";
+import { MIN_ACCOUNT_AGE } from "@/lib/minAge";
 
 /** Data da última mudança no texto (AAAA-MM-DD). Mudou o que o jogo coleta? Mude o texto e a data. */
 export const POLICY_DATE = "2026-12-23";
@@ -112,7 +113,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
       {
         title: "Crianças e adolescentes",
         body: [
-          "Menores de 13 anos só devem criar conta com a autorização e a ajuda de um responsável. Se você é responsável e quer apagar a conta de uma criança, fale com a gente.",
+          `Para criar conta é preciso ter ${MIN_ACCOUNT_AGE} anos ou mais. Quem é mais novo pode jogar sem conta, de preferência com um responsável por perto. Se você é responsável e quer apagar a conta de um menor, fale com a gente.`,
         ],
       },
       {
@@ -226,7 +227,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
       {
         title: "Niños y adolescentes",
         body: [
-          "Los menores de 13 años solo deben crear una cuenta con la autorización y la ayuda de un adulto responsable. Si eres responsable y quieres borrar la cuenta de un niño, escríbenos.",
+          `Para crear una cuenta hay que tener ${MIN_ACCOUNT_AGE} años o más. Los más jóvenes pueden jugar sin cuenta, mejor con un adulto responsable cerca. Si eres responsable y quieres borrar la cuenta de un menor, escríbenos.`,
         ],
       },
       {
@@ -340,7 +341,7 @@ export const PRIVACY_POLICY: Record<Language, { intro: string; sections: PolicyS
       {
         title: "Children and teenagers",
         body: [
-          "Children under 13 should only create an account with the permission and help of a parent or guardian. If you are a guardian and want to erase a child's account, contact us.",
+          `You must be ${MIN_ACCOUNT_AGE} or older to create an account. Younger players can play without one, preferably with a parent or guardian nearby. If you are a guardian and want to erase a minor's account, contact us.`,
         ],
       },
       {

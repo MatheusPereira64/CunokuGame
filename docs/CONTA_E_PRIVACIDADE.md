@@ -14,6 +14,12 @@ Os pedidos sobre dados chegam pelo formulário público **Privacidade e dados** 
 
 Para trocar por um e-mail, preencha `CONTACT_EMAIL` em `client/src/lib/contact.ts`. Ele aparece para todo mundo.
 
+## Idade mínima
+
+O cadastro pede para a pessoa confirmar que tem `MIN_ACCOUNT_AGE` anos ou mais (`client/src/lib/minAge.ts`). O número aparece no cadastro e na política. Contas que já existem não mudam, e a confirmação não fica guardada.
+
+O ECA Digital (Lei 15.211/2025, art. 24) pede que contas de quem tem até 16 anos fiquem ligadas à conta de um responsável. O jogo não tem esse vínculo. Confira com um advogado se a idade escolhida e a confirmação por autodeclaração bastam para o seu caso.
+
 ## Mudou o que o jogo coleta?
 
 1. Atualize o texto nos três idiomas e a data em `client/src/content/privacyPolicy.ts`.

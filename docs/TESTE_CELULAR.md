@@ -60,6 +60,7 @@ Precisa de dois aparelhos, cada um com a sua conta.
 - [ ] Criar outra sala e passar o código: quem você bloqueou não consegue entrar.
 - [ ] Em Amigos, a pessoa aparece em **Bloqueados**; **Desbloquear** libera de novo.
 - [ ] Em `/admin`, com a sua conta de administrador, a denúncia aparece em **Denúncias**.
+- [ ] No cadastro, sem marcar a idade, a conta não é criada.
 - [ ] Configurações → **Suporte** abre a página com o contato.
 
 ## 5. Reconexão

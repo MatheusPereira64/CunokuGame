@@ -14,6 +14,7 @@ import { useI18n } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait } from "@/hooks/use-landscape";
 import { cn, fit } from "@/lib/utils";
 import { isOffensiveName } from "@/lib/nickname";
+import { MIN_ACCOUNT_AGE } from "@/lib/minAge";
 import { authErrorKey } from "@/lib/authErrors";
 import {
   loadProfile,
@@ -100,6 +101,7 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
   const [usernameBusy, setUsernameBusy] = useState(false);
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   /** null enquanto o servidor não respondeu: nem oferece nem avisa que falta */
   const [canReset, setCanReset] = useState<boolean | null>(null);
@@ -202,6 +204,7 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
   };
 
   const handleAuth = async () => {
+    if (authMode === "register" && !ageConfirmed) return setAuthError(t("rank.error.age", { age: String(MIN_ACCOUNT_AGE) }));
     setAuthBusy(true);
     setAuthError(null);
     try {
@@ -519,6 +522,8 @@ export function ProfileDialog({ compact = false, highlight = false, onSaved, tri
                     setEmail={setEmail}
                     password={password}
                     setPassword={setPassword}
+                    ageConfirmed={ageConfirmed}
+                    setAgeConfirmed={setAgeConfirmed}
                     authError={authError}
                     handleAuth={handleAuth}
                     warnNoReset={canReset === false}
