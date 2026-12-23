@@ -5,6 +5,9 @@ test("joga uma partida inteira contra os bots até o fim", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
 
+  // O servidor é local: se a internet do computador cair no meio, os eventos não podem ficar guardados na fila
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "onLine", { get: () => true }));
+
   // Medição anônima: cada passo sai uma vez, só com o nome do passo e o dia
   const usage: { event: string; day: string }[] = [];
   page.on("request", (req) => {
