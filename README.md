@@ -211,4 +211,4 @@ Contribuições são feitas só por pessoas com acesso ao projeto, nos termos do
 
 ### Créditos
 
-- Trilhas sonoras (`client/public/audio/soundtrack`) e efeitos sonoros (`client/public/audio/sfx`): músicas livres de direitos autorais.
+- Trilhas sonoras (`client/public/audio/soundtrack`) e efeitos sonoros (`client/public/audio/sfx`): a origem e a licença de cada arquivo estão em [`docs/AUDIO_ORIGEM.md`](docs/AUDIO_ORIGEM.md).

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Imita a política de iOS/Safari: o elemento só toca depois de tocar dentro de um gesto. */
@@ -46,12 +47,12 @@ const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-/** Valor do sorteio da música; a partir de 0,2 escolhe a primeira faixa da partida. */
-let nextRandom = 0.9;
+/** Valor do sorteio da música da partida; 0,3 cai em match-frenzy. */
+let nextRandom = 0.3;
 
 async function setup() {
   vi.resetModules();
-  nextRandom = 0.9;
+  nextRandom = 0.3;
   vi.doMock("@shared/secureRandom", () => ({ randomFloat: () => nextRandom }));
   FakeAudio.instances = [];
   FakeAudio.slow = false;
@@ -102,14 +103,24 @@ describe("sorteio da música da partida", () => {
     return ctx;
   };
 
-  it("toca a segunda faixa em 20% das partidas", async () => {
-    expect(playing((await start(0.2)).music)).toBe("match-frenzy.mp3");
-    expect(playing((await start(0.19)).music)).toBe("match-pai-de-familia.mp3");
+  it.each([
+    [0, "match-pai-de-familia.mp3"],
+    [0.19, "match-pai-de-familia.mp3"],
+    [0.21, "match-frenzy.mp3"],
+    [0.39, "match-frenzy.mp3"],
+    [0.41, "match-brisa-de-bambu.mp3"],
+    [0.69, "match-brisa-de-bambu.mp3"],
+    [0.71, "match-festival-das-lanternas.mp3"],
+    [0.9999999, "match-festival-das-lanternas.mp3"],
+  ])("sorteio %f toca %s", async (random, file) => {
+    const { music } = await start(random);
+    expect(playing(music)).toBe(file);
+    expect(existsSync(`client/public/audio/soundtrack/${file}`)).toBe(true);
   });
 
   it("mantém a faixa na mesma partida e sorteia de novo na seguinte", async () => {
     const { audioManager, music } = await start(0);
-    nextRandom = 0.9;
+    nextRandom = 0.3;
     audioManager.playGameMusic();
     await flush();
     expect(playing(music)).toBe("match-pai-de-familia.mp3");
