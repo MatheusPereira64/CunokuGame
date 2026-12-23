@@ -28,6 +28,7 @@ import { vibrate } from "@/lib/haptics";
 import { rememberPlayers } from "@/lib/friends";
 import { maskBlocked } from "@/lib/moderation";
 import { TablePeopleContext, type TablePeople } from "@/components/game/TablePeople";
+import { prepareOfflineMatch, type OfflineFlag } from "@/lib/offlineMatch";
 import { createOfflineGame } from "@/utils/localGame";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useI18n } from "@/contexts/i18n-context";
@@ -800,15 +801,9 @@ export default function Game() {
       const difficulty = (sessionStorage.getItem(`offline_difficulty_${playerId}`) as "easy" | "medium" | "hard" | null) ?? "medium";
       // Mesmas regras; o torneio continua somando (ou recomeça, se já teve campeão)
       const fresh = createOfflineGame(myName, gameState.players.filter((p) => p.isBot).length, difficulty, carryToNextMatch(gameState));
-      if (vsMirror) {
-        nameMirrorBots(fresh.gameState, t("bots.mirrorName"));
-        sessionStorage.setItem(`offline_mirror_${fresh.playerId}`, "1");
-      }
-      sessionStorage.setItem(`offline_game_${fresh.playerId}`, JSON.stringify(fresh.gameState));
-      sessionStorage.setItem(`offline_player_${fresh.playerId}`, fresh.playerId);
-      sessionStorage.setItem(`offline_difficulty_${fresh.playerId}`, difficulty);
-      if (vsProfessor) sessionStorage.setItem(`offline_professor_${fresh.playerId}`, "1");
-      window.location.assign(`/game/offline?player=${fresh.playerId}&mode=offline`);
+      if (vsMirror) nameMirrorBots(fresh.gameState, t("bots.mirrorName"));
+      const flags: OfflineFlag[] = [...(vsMirror ? (["mirror"] as const) : []), ...(vsProfessor ? (["professor"] as const) : [])];
+      window.location.assign(prepareOfflineMatch(fresh, difficulty, flags));
       return;
     }
     if (socketRef.current?.readyState === WebSocket.OPEN) {

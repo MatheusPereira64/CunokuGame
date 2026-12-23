@@ -7,6 +7,8 @@ export const START_COUNTDOWN_MS = 10_000;
 export const MATCH_TTL_MS = 30 * 60 * 1000;
 /** Quem está na fila consulta a cada segundo; sem consultar por este tempo, fechou o jogo. */
 export const TICKET_STALE_MS = 20_000;
+/** Sozinho na fila por este tempo, o jogador pode começar com bots. */
+export const BOTS_OFFER_MS = 30_000;
 /** `rooms.game_mode` das salas abertas pela fila: qualquer jogador da mesa pode iniciar. */
 export const QUICK_MATCH_MODE = "quick";
 

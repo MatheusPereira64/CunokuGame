@@ -27,6 +27,7 @@ import { useI18n, type Language } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait, unlockOrientation } from "@/hooks/use-landscape";
 import { cn, fit } from "@/lib/utils";
 import { isOffensiveName, nameOrNickname, suggestedNickname } from "@/lib/nickname";
+import { prepareOfflineMatch, type OfflineFlag } from "@/lib/offlineMatch";
 import { ChristmasOffer } from "@/components/home/ChristmasOffer";
 import { loadProfile, saveProfile } from "@/lib/playerProfile";
 import { fetchRankMe, isRankLoggedIn } from "@/lib/rankAuth";
@@ -75,15 +76,9 @@ function startOfflineBots(args: {
     const { gameState, playerId } = tutorial ? createTutorialGame(args.name) : createOfflineGame(args.name, args.botCount, level, { rules: args.rules, tournament: newTournament(args.rules.tournamentTarget) });
     if (!gameState?.players?.length) throw new Error("Failed to create game state");
     if (args.botDifficulty === "mirror") nameMirrorBots(gameState, args.t("bots.mirrorName"));
-    sessionStorage.setItem(`offline_game_${playerId}`, JSON.stringify(gameState));
-    sessionStorage.setItem(`offline_player_${playerId}`, playerId);
-    sessionStorage.setItem(`offline_difficulty_${playerId}`, level);
-    if (args.botDifficulty === "professor") sessionStorage.setItem(`offline_professor_${playerId}`, "1");
-    if (args.botDifficulty === "mirror") sessionStorage.setItem(`offline_mirror_${playerId}`, "1");
-    if (tutorial) sessionStorage.setItem(`offline_tutorial_${playerId}`, "1");
-    setTimeout(() => {
-      args.setLocation(`/game/offline?player=${playerId}&mode=offline`);
-    }, 100);
+    const special = args.botDifficulty === "professor" || args.botDifficulty === "mirror" || args.botDifficulty === "tutorial";
+    const path = prepareOfflineMatch({ gameState, playerId }, level, special ? [args.botDifficulty as OfflineFlag] : []);
+    setTimeout(() => args.setLocation(path), 100);
   } catch (err: any) {
     console.error("Error creating offline game:", err);
     args.toast({ title: args.t("error.generic"), description: err.message || args.t("error.failedToStart"), variant: "destructive" });

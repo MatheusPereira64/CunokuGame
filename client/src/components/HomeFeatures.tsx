@@ -18,6 +18,8 @@ import {
 import { clearActiveSession, loadActiveSession, rememberOnlineRoom, type ActiveSession } from "@/lib/activeSession";
 import { clearOfflineResume, loadOfflineResume, restoreOfflineResume, type OfflineResume } from "@/lib/offlineResume";
 import { isOffensiveName, nameOrNickname } from "@/lib/nickname";
+import { prepareQueueBotsMatch } from "@/lib/offlineMatch";
+import { BOTS_OFFER_MS } from "@shared/matchQueue";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -50,6 +52,10 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
   const [fillDeadline, setFillDeadline] = useState<number | null>(null);
   const cancelRef = useRef(false);
   const ticketRef = useRef("");
+  /** Desde quando está sozinho na fila (null = já há mais alguém, ou não está procurando) */
+  const [aloneSince, setAloneSince] = useState<number | null>(null);
+  /** A procura acabou sem ninguém aparecer */
+  const [nobodyCame, setNobodyCame] = useState(false);
 
   useEffect(() => {
     setSession(loadActiveSession());
@@ -66,6 +72,12 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
     if (queueView?.status !== "filling" || queueView.secondsLeft == null) return;
     setFillDeadline(Date.now() + queueView.secondsLeft * 1000);
   }, [queueView?.status, queueView?.secondsLeft]);
+
+  const queueStatus = queueView?.status;
+  useEffect(() => {
+    setAloneSince(searching && queueStatus === "waiting" ? Date.now() : null);
+  }, [searching, queueStatus]);
+  const offerBots = aloneSince != null && clock - aloneSince >= BOTS_OFFER_MS;
 
   const useCloud = () => {
     if (isNativeApp()) setServerBase(DEFAULT_CLOUD_SERVER);
@@ -98,6 +110,7 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
     useCloud();
     cancelRef.current = false;
     setSearching(true);
+    setNobodyCame(false);
     setQueueView(null);
     try {
       const first = await fetch(apiUrl(api.matchmaking.enqueue.path), {
@@ -121,6 +134,11 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
         setQueueView(data);
       }
       if (cancelRef.current) return;
+      if (data.status === "waiting") {
+        leaveQueue();
+        setNobodyCame(true);
+        return;
+      }
       if (data.status !== "matched" || !data.code) throw new Error("queue");
       rememberOnlineRoom({
         code: data.code,
@@ -137,15 +155,24 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
     }
   };
 
-  const cancelQueue = () => {
-    cancelRef.current = true;
+  const leaveQueue = () => {
     const ticketId = ticketRef.current;
     ticketRef.current = "";
-    if (ticketId) {
-      void fetch(apiUrl(`/api/matchmaking/${ticketId}`), { method: "DELETE" });
-    }
+    // Sem resposta, o servidor tira sozinho quem parou de consultar
+    if (ticketId) void fetch(apiUrl(`/api/matchmaking/${ticketId}`), { method: "DELETE" }).catch(() => undefined);
+  };
+
+  const cancelQueue = () => {
+    cancelRef.current = true;
+    leaveQueue();
     setSearching(false);
     setQueueOpen(false);
+  };
+
+  /** Ninguém na fila: sai dela e começa na hora contra bots, no aparelho. */
+  const playWithBots = () => {
+    cancelQueue();
+    setLocation(prepareQueueBotsMatch(nameOrNickname(name, language)));
   };
 
   return (
@@ -210,7 +237,11 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
         <Swords className={menuIconClass} /> {t("menu.quickMatch")}
       </Button>
 
-      <Dialog open={queueOpen} onOpenChange={(open) => { if (!searching) setQueueOpen(open); }}>
+      <Dialog open={queueOpen} onOpenChange={(open) => {
+        if (searching) return;
+        setQueueOpen(open);
+        setNobodyCame(false);
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl text-indigo-900">{t("queue.title")}</DialogTitle>
@@ -243,7 +274,25 @@ export function HomeFeatures({ name, menuBtnClass, menuIconClass }: Props) {
               {queueView?.status === "waiting" && queueView.position != null && (
                 <p className="text-sm text-gray-500">{t("queue.position", { position: String(queueView.position) })}</p>
               )}
-              <Button variant="outline" className="mt-4" onClick={cancelQueue}>{t("queue.cancel")}</Button>
+              {offerBots && <p className="pt-2 text-sm text-gray-700">{t("queue.botsHint")}</p>}
+              <div className="flex flex-wrap justify-center gap-2 pt-4">
+                {offerBots && (
+                  <Button onClick={playWithBots}>
+                    <Bot className="mr-2 h-5 w-5" aria-hidden="true" /> {t("queue.playBots")}
+                  </Button>
+                )}
+                <Button variant="outline" onClick={cancelQueue}>{t("queue.cancel")}</Button>
+              </div>
+            </div>
+          ) : nobodyCame ? (
+            <div className="space-y-4 py-4 text-center">
+              <p className="font-display text-xl text-indigo-900">{t("queue.nobody")}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button onClick={playWithBots}>
+                  <Bot className="mr-2 h-5 w-5" aria-hidden="true" /> {t("queue.playBots")}
+                </Button>
+                <Button variant="outline" onClick={startQueue}>{t("queue.retry")}</Button>
+              </div>
             </div>
           ) : (
             <Button className="w-full mt-2" onClick={startQueue}>{t("queue.start")}</Button>
