@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useLatest } from "./useLatest";
 import { releaseSlot, slotKey } from "./tableHold";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Crown } from "lucide-react";
 import { PlayingCard } from "../PlayingCard";
 import { PenaltyAnimationData, BaseAnimationProps, DEFAULT_DURATIONS } from "./types";
 import { useI18n } from "@/contexts/i18n-context";
@@ -27,7 +27,8 @@ export function CardPenaltyAnimation({
     targetPositions, 
     startingIndex,
     playerId,
-    playerName 
+    playerName,
+    fromQueen 
   } = data;
 
   const cardDelay = duration * 0.3 / cards.length; // Tempo entre cada carta
@@ -72,8 +73,8 @@ export function CardPenaltyAnimation({
     <AnimatePresence>
       {isVisible && (
         <div className="fixed inset-0 pointer-events-none z-[9999]">
-          {/* Overlay vermelho pulsante */}
-          <motion.div
+          {/* Overlay vermelho pulsante: só no erro; as cartas da Rainha não são punição */}
+          {!fromQueen && <motion.div
             initial={{ opacity: 0 }}
             animate={{ 
               opacity: phase === 'shake' ? [0.1, 0.3, 0.1] : 0.2,
@@ -84,10 +85,10 @@ export function CardPenaltyAnimation({
               repeat: phase === 'shake' ? 2 : 0,
             }}
             className="absolute inset-0 bg-red-900"
-          />
+          />}
 
           {/* Borda vermelha pulsante */}
-          {phase === 'shake' && (
+          {!fromQueen && phase === 'shake' && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: [0, 1, 0] }}
@@ -137,7 +138,7 @@ export function CardPenaltyAnimation({
                   position: 'absolute',
                   zIndex: 10000 + index,
                   filter: isCurrentCard 
-                    ? 'drop-shadow(0 0 20px rgba(239, 68, 68, 0.8))' 
+                    ? `drop-shadow(0 0 20px ${fromQueen ? "rgba(167, 139, 250, 0.8)" : "rgba(239, 68, 68, 0.8)"})`
                     : 'drop-shadow(0 15px 30px rgba(0,0,0,0.5))',
                 }}
               >
@@ -146,8 +147,25 @@ export function CardPenaltyAnimation({
             );
           })}
 
+          {fromQueen && (
+            <motion.div
+              initial={{ opacity: 0, y: -16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="absolute left-1/2 top-8 z-[10001] -translate-x-1/2"
+            >
+              <div className="flex items-center gap-3 whitespace-nowrap rounded-xl border-2 border-violet-300 bg-violet-700 px-5 py-3 text-white shadow-2xl">
+                <Crown className="h-6 w-6 shrink-0 text-yellow-300" aria-hidden="true" />
+                <div className="flex flex-col">
+                  <span className="text-lg font-bold leading-tight">{t("anim.queen")}</span>
+                  <span className="text-sm text-violet-100">{t("anim.queenDesc", { player: playerName, count: String(cards.length) })}</span>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {/* Indicador de penalidade melhorado */}
-          <motion.div
+          {!fromQueen && <motion.div
             initial={{ opacity: 0, y: -30, scale: 0.8 }}
             animate={{ 
               opacity: 1, 
@@ -195,10 +213,10 @@ export function CardPenaltyAnimation({
                 </div>
               </div>
             </div>
-          </motion.div>
+          </motion.div>}
 
           {/* Contador de cartas melhorado */}
-          {phase === 'dealing' && (
+          {!fromQueen && phase === 'dealing' && (
             <motion.div
               initial={{ scale: 0, rotate: -180 }}
               animate={{ 
@@ -227,7 +245,7 @@ export function CardPenaltyAnimation({
             </motion.div>
           )}
 
-          {/* Efeito de brilho vermelho no deck */}
+          {/* Efeito de brilho no deck */}
           <motion.div
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ 
@@ -247,11 +265,11 @@ export function CardPenaltyAnimation({
               y: '-50%',
             }}
           >
-            <div className="w-32 h-32 bg-red-500 rounded-full blur-xl" />
+            <div className={`h-32 w-32 rounded-full blur-xl ${fromQueen ? "bg-violet-500" : "bg-red-500"}`} />
           </motion.div>
 
           {/* X vermelho animado */}
-          {phase === 'shake' && (
+          {!fromQueen && phase === 'shake' && (
             <motion.div
               initial={{ scale: 0, opacity: 0, rotate: -180 }}
               animate={{ scale: 1, opacity: 1, rotate: 0 }}

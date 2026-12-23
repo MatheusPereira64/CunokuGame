@@ -72,6 +72,8 @@ for (const [rank, sound, confirm] of [
     else await page.getByRole("button", { name: "Revelar todas" }).click();
     await expect.poll(async () => (await heardBy(page)).filter((kind) => kind === sound).length).toBeGreaterThan(before);
     if (sound !== "queen") return;
+    // Aviso próprio: as cartas da Rainha não são punição
+    await expect(page.getByText("Rainha!", { exact: true })).toBeVisible();
     // As cartas da Rainha não tocam o som de punição; só um descarte errado de um bot tocaria
     await page.waitForTimeout(1500);
     const { heard, wrong } = await page.evaluate(() => {

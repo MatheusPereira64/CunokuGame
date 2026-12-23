@@ -300,6 +300,7 @@ export function useGameAnimations({
       deckPosition: getDeckPosition(),
       targetPositions,
       startingIndex: startIdx,
+      fromQueen,
       playerId: targetPlayer,
       playerName: getPlayerName(targetPlayer),
     };

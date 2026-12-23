@@ -106,6 +106,8 @@ export interface PenaltyAnimationData {
   targetPositions: Position[];
   /** Lugar da primeira carta comprada na mão de quem recebe. */
   startingIndex: number;
+  /** As cartas vieram do poder da Rainha, e não de um descarte errado. */
+  fromQueen: boolean;
   playerId: string;
   playerName: string;
 }
