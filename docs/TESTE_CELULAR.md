@@ -50,6 +50,12 @@ Precisa da conta do ranking e das chaves configuradas (ver docs/AVISOS_PUSH.md).
 - [ ] **Desligar** os avisos: nenhuma notificação chega mais.
 - [ ] iPhone pelo Safari: só funciona com o site na Tela de Início; sem isso aparece a dica.
 
+## 4b2. Sons dos poderes
+
+- [ ] Selo, Vento, Rei, Coringa e Rainha têm som próprio, e todos na mesa ouvem.
+- [ ] Quando alguém mexe nas suas cartas, toca um aviso curto junto com a vibração.
+- [ ] Com a música ligada, os sons dos poderes ainda são ouvidos, sem estourar.
+
 ## 4c. Nomes, denúncia e bloqueio
 
 Precisa de dois aparelhos, cada um com a sua conta.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardLabel, parseActionLog, seatTextKey, targetsViewer } from "./actionFeed";
+import { cardLabel, drewFromQueen, parseActionLog, seatTextKey, soundsOf, targetsViewer } from "./actionFeed";
 
 const players = [
   { id: "me", name: "Ana" },
@@ -16,6 +16,32 @@ describe("avisos da mesa a partir do log", () => {
     });
     expect(parseActionLog("Kenji descartou a carta Q de spades", players)).toMatchObject({ kind: "discard", vars: { card: "Q♠" } });
     expect(parseActionLog("Kenji substituiu a carta 2 da mão", players)).toMatchObject({ kind: "replace" });
+  });
+
+  it("cada poder tem o seu som, e o alerta toca só para quem foi atingido", () => {
+    const sounds = (line: string, viewerId = "me") => soundsOf(parseActionLog(line, players)!, viewerId);
+    expect(sounds("Kenji selou uma carta de Ana")).toEqual({ power: "seal", alert: true });
+    expect(sounds("Kenji selou uma carta de Ana", "p2")).toEqual({ power: "seal", alert: false });
+    expect(sounds("Kenji usou o Vento nas cartas de Ana Paula")).toEqual({ power: "wind", alert: false });
+    expect(sounds("Kenji usou o Rei para ver as cartas de Ana")).toEqual({ power: "king", alert: true });
+    expect(sounds("Kenji usou o Coringa para ver as cartas de todos")).toEqual({ power: "joker", alert: false });
+    expect(sounds("Kenji usou a Rainha em Ana")).toEqual({ power: "queen", alert: true });
+    // Espiar e trocar não têm som de poder, mas avisam o dono da carta
+    expect(sounds("Kenji usou habilidade para ver uma carta de Ana")).toEqual({ power: null, alert: true });
+    // Mexer nas próprias cartas não é alerta; compra e descarte ficam com os sons de carta
+    expect(sounds("Ana selou uma carta de Ana")).toEqual({ power: "seal", alert: false });
+    expect(sounds("Kenji comprou uma carta do baralho")).toEqual({ power: null, alert: false });
+  });
+
+  it("separa as cartas da Rainha das cartas da punição", () => {
+    const queen = "Kenji usou a Rainha em Ana";
+    const wrong = "Ana tentou descartar carta errada! Compra 2 cartas.";
+    expect(drewFromQueen([queen], players, "me")).toBe(true);
+    // Um bot pode jogar logo depois, antes de a animação começar
+    expect(drewFromQueen([wrong, queen, "Kenji comprou uma carta do baralho"], players, "me")).toBe(true);
+    expect(drewFromQueen([queen, wrong], players, "me")).toBe(false);
+    expect(drewFromQueen([wrong], players, "me")).toBe(false);
+    expect(drewFromQueen(["Kenji usou a Rainha em Ana Paula"], players, "me")).toBe(false);
   });
 
   it("usa o nome mais longo do jogador", () => {

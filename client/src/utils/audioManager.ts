@@ -4,6 +4,7 @@
  */
 
 import { randomFloat } from "@shared/secureRandom";
+import { renderPowerSound, type PowerSound } from "./powerSounds";
 
 const MENU_TRACK_FILE = "/audio/soundtrack/menu.mp3";
 /** Cada partida sorteia uma destas faixas. As chances somam 1. */
@@ -276,6 +277,13 @@ class AudioManager {
     osc.connect(gain).connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.4);
+  }
+
+  /** Som próprio de um poder, ou o alerta de que mexeram nas suas cartas. */
+  playPower(kind: PowerSound, delay = 0): void {
+    if (!this.canPlaySfx()) return;
+    const ctx = this.getAudioContext();
+    if (ctx) renderPowerSound(ctx, kind, this.sfxVolume, delay);
   }
 
   /** Dois golpes de taiko; o segundo cai no impacto do anúncio de Cunoku. */

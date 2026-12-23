@@ -55,6 +55,14 @@ export function cardLabel(rank: string, suit: string): string {
   return `${rank}${SUIT_SYMBOL[suit] ?? ""}`;
 }
 
+/** Poderes com som próprio, ouvido por todos na mesa. */
+const POWER_SOUND_KINDS = ["seal", "wind", "king", "joker", "queen"] as const;
+
+/** Sons de uma jogada: o do poder e, se mexeram nas suas cartas, o alerta logo depois. */
+export function soundsOf(event: ActionEvent, viewerId: string): { power: (typeof POWER_SOUND_KINDS)[number] | null; alert: boolean } {
+  return { power: POWER_SOUND_KINDS.find((kind) => kind === event.kind) ?? null, alert: targetsViewer(event, viewerId) };
+}
+
 type Named = { id: string; name: string };
 
 /** Nome mais longo primeiro: "Ana Paula" não pode casar como "Ana". */
@@ -122,6 +130,16 @@ export function parseActionLog(line: string, players: Named[]): ActionEvent | nu
     if (m) return { actorId: found.player.id, ...rule.build(m, players) };
   }
   return null;
+}
+
+/** As duas cartas que o jogador acabou de receber vieram da Rainha, e não de um descarte errado. */
+export function drewFromQueen(logs: string[], players: Named[], playerId: string): boolean {
+  for (let i = logs.length - 1; i >= 0; i--) {
+    const event = parseActionLog(logs[i]!, players);
+    if (event?.kind === "queen" && event.targetIds.includes(playerId)) return true;
+    if (event?.kind === "penalty_draw" && event.actorId === playerId) return false;
+  }
+  return false;
 }
 
 /** A ação mexeu nas cartas de quem está vendo, feita por outra pessoa. */

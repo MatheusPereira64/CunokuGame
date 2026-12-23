@@ -4,6 +4,7 @@ import { isMetricReporter, matchMetricFromState, reportMatchMetric } from "@/lib
 import { audioManager } from "@/utils/audioManager";
 import { addMatchToHistory, historyEntryFromState } from "@/lib/matchHistory";
 import { vibrate } from "@/lib/haptics";
+import { drewFromQueen } from "@/lib/actionFeed";
 import {
   hasRecordedMatchStats,
   markMatchStatsRecorded,
@@ -155,7 +156,8 @@ function playPenalties(
     const newCards = player.hand.slice(-2);
     remember(triggered, `penalty_${player.id}_${newCards[0]?.id}_${newCards[1]?.id}_${Date.now()}`, 3000, () => {
       animatePenalty(newCards, player.id, prevPlayer.hand.length);
-      audioManager.playPenalty();
+      // A Rainha tem o próprio som, que sai com o aviso da jogada
+      if (!drewFromQueen(current.logs, current.players, player.id)) audioManager.playPenalty();
       if (player.id === playerId) vibrate("penalty");
     });
   });

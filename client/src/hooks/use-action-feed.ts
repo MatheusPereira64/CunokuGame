@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameState } from "@shared/schema";
-import { ABILITY_KINDS, parseActionLog, seatTextKey, targetsViewer, type ActionEvent } from "@/lib/actionFeed";
+import { ABILITY_KINDS, parseActionLog, seatTextKey, soundsOf, targetsViewer, type ActionEvent } from "@/lib/actionFeed";
+import { afterPileLanding } from "@/components/animations/tableHold";
 import type { NoticeTone, PersonalAlert, SeatNotice } from "@/components/game/seatNotice";
 import { vibrate } from "@/lib/haptics";
+import { audioManager } from "@/utils/audioManager";
 
 type Translate = (key: string, vars?: Record<string, string>) => string;
 
@@ -11,6 +13,18 @@ const ABILITY_MS = 3200;
 const ALERT_MS = 3600;
 /** Uma rajada de bots não vira uma fila longa: só as últimas linhas aparecem. */
 const MAX_NEW_LINES = 6;
+/** O alerta espera o som do poder aparecer, para os dois serem ouvidos. */
+const ALERT_AFTER_POWER_S = 0.45;
+
+/** O som sai quando a carta do poder cai na pilha, junto com o efeito na mesa. */
+function playEventSounds(event: ActionEvent, viewerId: string) {
+  const { power, alert } = soundsOf(event, viewerId);
+  if (!power && !alert) return;
+  afterPileLanding(() => {
+    if (power) audioManager.playPower(power);
+    if (alert) audioManager.playPower("alert", power ? ALERT_AFTER_POWER_S : 0);
+  });
+}
 
 function toneOf(event: ActionEvent, viewerId: string): NoticeTone {
   if (event.kind === "penalty_draw" || event.kind === "penalty_skip") return "penalty";
@@ -78,7 +92,9 @@ export function useActionFeed(gameState: GameState | null | undefined, viewerId:
     const me = players.find((p) => p.id === viewerId);
     for (const line of logs.slice(previous).slice(-MAX_NEW_LINES)) {
       const event = parseActionLog(line, named);
-      if (!event || event.actorId === viewerId) continue;
+      if (!event) continue;
+      playEventSounds(event, viewerId);
+      if (event.actorId === viewerId) continue;
       const actor = players.find((p) => p.id === event.actorId);
       const vars = { ...event.vars };
       if (vars.target === me?.name && me) vars.target = tRef.current("feed.you");
