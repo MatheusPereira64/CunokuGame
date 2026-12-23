@@ -7,6 +7,7 @@ import { useFeats } from "@/lib/feats";
 import { Button } from "@/components/Button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/contexts/i18n-context";
 import {
   CARD_BACKS,
@@ -19,7 +20,7 @@ import {
   saveTableTheme,
   subscribeTableTheme,
   type CardBackId,
-  type TableMatId,
+  type TableTheme,
 } from "@/lib/tableTheme";
 import { cn } from "@/lib/utils";
 
@@ -72,10 +73,9 @@ export function TableThemePicker() {
 
   useEffect(() => subscribeTableTheme(() => setTheme(loadTableTheme())), []);
 
-  const pick = (patch: Partial<{ back: CardBackId; mat: TableMatId }>) => {
-    const next = { ...loadTableTheme(), ...patch };
-    setTheme(next);
-    saveTableTheme(next);
+  const pick = (patch: Partial<TableTheme>) => {
+    saveTableTheme(patch);
+    setTheme(loadTableTheme());
   };
 
   const tagFor = (id: string) => (isSeasonal(id) ? t("theme.seasonTag") : LIGHT_THEME.has(id) ? t("theme.lightTag") : undefined);
@@ -121,6 +121,19 @@ export function TableThemePicker() {
             </ThemeOption>
           ))}
         </div>
+        {theme.mat === "natal" && (
+          <div className="mt-2 flex items-start justify-between gap-3 rounded-lg border border-gray-200 bg-white p-2">
+            <div className="min-w-0">
+              <label htmlFor="theme-snow" className="block text-sm font-semibold text-gray-900">
+                {t("theme.snow")}
+              </label>
+              <p id="theme-snow-hint" className="text-xs text-gray-600">
+                {t("theme.snowHint")}
+              </p>
+            </div>
+            <Switch id="theme-snow" checked={theme.snow} onCheckedChange={(snow) => pick({ snow })} aria-describedby="theme-snow-hint" className="mt-0.5" />
+          </div>
+        )}
       </div>
       <FeatList feats={feats} />
     </div>

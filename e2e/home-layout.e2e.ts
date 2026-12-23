@@ -9,8 +9,12 @@ const SCREENS = [
   [568, 320], [640, 360], [740, 360], [844, 390],
 ] as const;
 
-test("menu inicial cabe na tela: nada espremido, sobreposto ou cortado", async ({ page }) => {
+// No Natal o menu ganha uma faixa a mais: confere as duas épocas, sem depender do dia em que o teste roda
+for (const [season, day] of [["dia comum", "2026-06-10"], ["Natal", "2026-12-24"]] as const) {
+test(`menu inicial cabe na tela (${season}): nada espremido, sobreposto ou cortado`, async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${day}T12:00:00`));
   await page.goto("/");
+  await expect(page.getByText("Mesa de Natal", { exact: true })).toBeVisible({ visible: season === "Natal" });
   const top = [page.getByRole("combobox"), page.getByRole("button", { name: "Configurações", exact: true })];
   const tabs = TABS.map((name) => page.getByRole("navigation").getByRole("button", { name, exact: true }));
   for (const item of [...top, ...tabs]) await expect(item).toBeVisible();
@@ -38,7 +42,7 @@ test("menu inicial cabe na tela: nada espremido, sobreposto ou cortado", async (
       };
       // Espera o layout assentar depois de mudar o tamanho (e a animação de entrada do título)
       await expect.configure({ soft: true }).poll(problems, { timeout: 2500 }).toEqual([]);
-      if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${width}x${height}.png`, animations: "disabled" });
+      if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${day}-${width}x${height}.png`, animations: "disabled" });
 
       // Rolando até o fim, o último botão do menu fica inteiro acima da barra de abas
       const rules = page.getByRole("button", { name: "Regras", exact: true });
@@ -56,3 +60,4 @@ test("menu inicial cabe na tela: nada espremido, sobreposto ou cortado", async (
     });
   }
 });
+}

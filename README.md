@@ -20,6 +20,7 @@ Termine a partida com a **menor soma de cartas**, mesmo sem poder ver a própria
 - **Jogue como quiser:** sala com amigos por código ou link, fila rápida, 2 contra 2, torneio por pontos, Wi‑Fi local ou partida contra bots, que também funciona sem internet
 - **Regras da sala:** o anfitrião escolhe o tempo de cada vez, as rodadas depois do Cunoku e quais poderes valem
 - **Bots com personalidade:** 20 bots com nome, rosto, raridade e jeito próprio de jogar, mais um especial de Natal. Quem você vence entra no álbum. Nas dificuldades há ainda o Professor, que comenta a sua jogada, e o Reflexo, que joga como você
+- **Evento de Natal:** tapete, verso de carta e neve voltam sozinhos todo ano, de 22 a 31 de dezembro
 - **Partidas online:** revanche com os mesmos jogadores, volta ao mesmo lugar se a conexão cair, modo espectador, emotes e frases rápidas
 - **Amigos e clubes:** veja quem está online, chame para a sala e some pontos com o seu clube
 - **Competição:** desafio diário, liga semanal com divisões, ranking global e perfil público

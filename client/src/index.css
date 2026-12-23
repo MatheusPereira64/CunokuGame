@@ -152,6 +152,41 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46' viewBox='0 0 46 46'%3E%3Cg stroke='%23ffffff' stroke-opacity='0.13' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M12 5 V19 M5 12 H19 M7 7 L17 17 M17 7 L7 17'/%3E%3Cpath d='M34 27 V39 M28 33 H40 M30 29 L38 37 M38 29 L30 37'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+/* Neve leve sobre a mesa de Natal: cada floco é uma coluna da altura da mesa que desce inteira */
+.snowfall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.snowfall > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  animation: snow-fall linear infinite;
+  will-change: transform;
+}
+.snowfall > span > i {
+  display: block;
+  border-radius: 9999px;
+  background: #fff;
+  animation: snow-sway 3.4s ease-in-out infinite alternate;
+}
+@keyframes snow-fall {
+  from { transform: translateY(-4%); }
+  to { transform: translateY(102%); }
+}
+@keyframes snow-sway {
+  from { transform: translateX(-7px); }
+  to { transform: translateX(7px); }
+}
+/* Com menos movimento (no jogo ou no sistema) não há neve, nem parada no topo */
+html.reduce-motion .snowfall { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
+}
+
 /* Rodadas finais depois do Cunoku: a luz se fecha no centro e a borda pulsa em vermelho */
 .felt-final::before {
   background:

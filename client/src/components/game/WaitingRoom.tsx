@@ -17,6 +17,7 @@ import { loadProfile, type ProfileAccent, type ProfileIconId } from "@/lib/playe
 import { loadTableTheme, subscribeTableTheme } from "@/lib/tableTheme";
 import { audioManager } from "@/utils/audioManager";
 import { emptySeatCount } from "./helpers";
+import { Snowfall } from "./Snowfall";
 import { FriendsInvite } from "./FriendsInvite";
 import { AccountFriendsCall } from "./AccountFriendsCall";
 
@@ -308,6 +309,7 @@ export function WaitingRoom({
         className="pointer-events-none absolute inset-0"
         style={{ background: "radial-gradient(circle, transparent 30%, rgba(0,0,0,0.6) 100%)" }}
       />
+      <Snowfall mat={mat} />
 
       <div className={cn("absolute z-20", fit(isLandscape, "top-2 right-2", "top-4 right-4"))}>
         <div

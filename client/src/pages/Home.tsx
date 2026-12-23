@@ -27,6 +27,7 @@ import { useI18n, type Language } from "@/contexts/i18n-context";
 import { useIsCompactGame, useIsPortrait, unlockOrientation } from "@/hooks/use-landscape";
 import { cn, fit } from "@/lib/utils";
 import { isOffensiveName, nameOrNickname, suggestedNickname } from "@/lib/nickname";
+import { ChristmasOffer } from "@/components/home/ChristmasOffer";
 import { loadProfile, saveProfile } from "@/lib/playerProfile";
 import { fetchRankMe, isRankLoggedIn } from "@/lib/rankAuth";
 import { loadStyleStats, nameMirrorBots } from "@/lib/playStyle";
@@ -414,6 +415,7 @@ export default function Home() {
         </div>
 
         <div className={cn("flex-1 min-w-0", fit(isLandscapeMenu, "grid grid-cols-2 gap-2", "grid gap-4 sm:gap-6"))}>
+          <ChristmasOffer className={fit(isLandscapeMenu, "col-span-2", "")} />
           {isNewPlayer && (
             <Button variant="primary" size="lg" className={cn(menuBtnClass, isLandscapeMenu && "col-span-2")} onClick={startTutorial}>
               <GraduationCap className={menuIconClass} /> {t("menu.learn")}

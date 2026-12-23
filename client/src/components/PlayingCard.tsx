@@ -118,7 +118,7 @@ const EXTRA_BACKS: Partial<Record<CardBackId, { bg: string; seal: string; ink: s
       </g>
     ),
   },
-  // Natal: só em dezembro
+  // Natal: evento anual, a partir de 22 de dezembro
   natal: {
     bg: "#7a1420",
     seal: "#0f4d2c",

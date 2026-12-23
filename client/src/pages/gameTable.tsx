@@ -21,6 +21,7 @@ import { CenterPile } from "@/components/game/CenterPile";
 import { MyArea } from "@/components/game/MyArea";
 import { GameOverModal } from "@/components/game/GameOverModal";
 import { MatchEndBar } from "@/components/game/MatchEndBar";
+import { Snowfall } from "@/components/game/Snowfall";
 import { EmotePicker } from "@/components/game/EmotePicker";
 import { RulesCheatSheet } from "@/components/game/RulesCheatSheet";
 import { AbilityTargeting } from "@/components/game/AbilityTargeting";
@@ -514,6 +515,7 @@ function FeltTable({
           cx(isCompact, "max-w-none h-full rounded-xl", "max-w-6xl max-h-full aspect-[16/9] rounded-[100px]"),
         )}
       >
+        <Snowfall mat={mat} />
         {useArcSeats ? <ArcSeats {...seats} isCompact={isCompact} /> : <RowSeats {...seats} />}
         <div className={cn("absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-auto", cx(isCompact, "top-[47%]", "top-1/2"))}>
           <FinalRoundsBanner gameState={gameState} isCompact={isCompact} t={t} />

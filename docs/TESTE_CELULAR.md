@@ -101,6 +101,7 @@ Precisa de dois aparelhos, cada um com a sua conta.
 - [ ] 15 minutos de partida: o aparelho não esquenta demais e as animações não ficam lentas.
 
 - [ ] Tema claro, escuro e o tema da estação trocam sem precisar reiniciar.
+- [ ] De 22 a 31 de dezembro, o menu oferece a **Mesa de Natal**; a neve não atrapalha as cartas e desliga em **Verso e tapete**.
 - [ ] Música e efeitos ligam/desligam separadamente.
 - [ ] Nada fica embaixo do entalhe (notch) ou da barra de gestos, em pé e deitado.
 
