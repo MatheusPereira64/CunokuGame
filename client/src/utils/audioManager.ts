@@ -4,6 +4,7 @@
  */
 
 import { randomFloat } from "@shared/secureRandom";
+import { renderArcadeSound, type ArcadeSound } from "./arcadeSounds";
 import { renderPowerSound, type PowerSound } from "./powerSounds";
 
 const MENU_TRACK_FILE = "/audio/soundtrack/menu.mp3";
@@ -284,6 +285,13 @@ class AudioManager {
     if (!this.canPlaySfx()) return;
     const ctx = this.getAudioContext();
     if (ctx) renderPowerSound(ctx, kind, this.sfxVolume, delay);
+  }
+
+  /** Sons de fliperama: reações, botões e bot novo no álbum. */
+  playArcade(kind: ArcadeSound, delay = 0): void {
+    if (!this.canPlaySfx()) return;
+    const ctx = this.getAudioContext();
+    if (ctx) renderArcadeSound(ctx, kind, this.sfxVolume, delay);
   }
 
   /** Dois golpes de taiko; o segundo cai no impacto do anúncio de Cunoku. */

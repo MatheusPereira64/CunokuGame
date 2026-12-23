@@ -177,6 +177,7 @@ export function MyHandCard({
         className="relative block w-full rounded-xl border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300"
         ref={(el) => registerCardPosition(`${playerId}_${c.index}`, el, c.card)}
         data-card-target={`${playerId}:${c.index}`}
+        data-own-sound
       >
         {c.sealed && <SealedBadge compact={compact} />}
         <SwapBadge highlight={c.swapHighlight} number={c.index + 1} />

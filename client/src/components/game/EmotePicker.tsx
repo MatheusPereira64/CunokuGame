@@ -65,6 +65,7 @@ export function EmotePicker({ compact = false, onSelect }: EmotePickerProps) {
                 title={label}
                 disabled={!unlocked}
                 onClick={() => handleSelect(emote.id)}
+                data-own-sound
                 className={cn(
                   "relative flex h-10 w-10 items-center justify-center rounded-lg text-2xl",
                   unlocked ? "hover:bg-indigo-50" : "cursor-not-allowed opacity-40 grayscale",
@@ -87,6 +88,7 @@ export function EmotePicker({ compact = false, onSelect }: EmotePickerProps) {
               key={phrase}
               type="button"
               onClick={() => handleSelect(phraseSignal(phrase))}
+              data-own-sound
               className="min-h-9 rounded-lg bg-gray-50 px-2 py-1 text-left text-xs font-medium text-gray-800 hover:bg-indigo-50"
             >
               {t(`chat.${phrase}`)}

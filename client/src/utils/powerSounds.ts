@@ -11,7 +11,7 @@ type Tone = { freq: number; to?: number; type?: OscillatorType; at?: number; len
 let noiseCache: { rate: number; buffer: AudioBuffer } | null = null;
 
 /** Um segundo de ruído, criado uma vez. O sorteio simples basta: ninguém distingue um ruído do outro. */
-function noise(ctx: BaseAudioContext): AudioBuffer {
+export function noise(ctx: BaseAudioContext): AudioBuffer {
   if (noiseCache?.rate === ctx.sampleRate) return noiseCache.buffer;
   const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = buffer.getChannelData(0);

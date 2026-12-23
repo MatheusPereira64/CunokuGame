@@ -59,6 +59,7 @@ export function CenterPile({
             type="button"
             disabled={!canDraw}
             onClick={onDrawDeck}
+            data-own-sound
             aria-label={canDraw ? t("a11y.drawDeck") : t("game.deck")}
             className={cn(
               "relative block rounded-xl border-0 bg-transparent p-0 text-left disabled:opacity-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300",

@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { APP_VERSION } from "@/lib/appVersion";
+import { startClickSounds } from "@/lib/clickSound";
 import { startErrorReporting } from "@/lib/errorReporting";
 import { trackVisit } from "@/lib/usage";
 import "./index.css";
@@ -34,6 +35,7 @@ async function clearNativeServiceWorker(): Promise<boolean> {
 
 async function boot() {
   startErrorReporting(Capacitor.isNativePlatform());
+  startClickSounds();
   // Antes de qualquer tela gravar algo: aparelho sem nada guardado é de quem abriu pela primeira vez
   trackVisit();
   document.addEventListener("visibilitychange", () => {

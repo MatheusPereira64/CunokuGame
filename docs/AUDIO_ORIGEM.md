@@ -28,7 +28,7 @@ Situação em 23/12/2026, pelas informações gravadas nos arquivos originais do
 - **All Star Racing** é um jogo de PlayStation da Kung Fu Games. Os arquivos trazem "Ripped by Ryuken", ou seja, foram extraídos do jogo.
 - **Brawl Stars:** os arquivos trazem "Ripped, Edited & Tagged by WalkthroughCheats". A [política da Supercell](https://supercell.com/en/fan-content-policy/) não permite criar outros produtos com o material dela, nem de graça.
 
-Os demais sons são gerados pelo próprio jogo, sem arquivo: carta, vez e tempo em `client/src/utils/audioManager.ts`; Selo, Vento, Rei, Coringa, Rainha e o alerta de "mexeram nas suas cartas" em `client/src/utils/powerSounds.ts`.
+Os demais sons são gerados pelo próprio jogo, sem arquivo: carta, vez e tempo em `client/src/utils/audioManager.ts`; Selo, Vento, Rei, Coringa, Rainha e o alerta de "mexeram nas suas cartas" em `client/src/utils/powerSounds.ts`; reações, botões e bot novo no álbum em `client/src/utils/arcadeSounds.ts`.
 
 Sem uma licença que permita uso em aplicativo, esses cinco arquivos precisam ser trocados antes de publicar nas lojas. Eles também estão no site, no APK e neste repositório público.
 

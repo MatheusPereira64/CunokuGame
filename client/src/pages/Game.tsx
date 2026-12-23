@@ -23,6 +23,7 @@ import { useGameAnimations } from "@/components/animations";
 import { useActionFeed } from "@/hooks/use-action-feed";
 import { useToast } from "@/hooks/use-toast";
 import { audioManager } from "@/utils/audioManager";
+import { reactionSound } from "@/lib/gameCues";
 import { vibrate } from "@/lib/haptics";
 import { rememberPlayers } from "@/lib/friends";
 import { maskBlocked } from "@/lib/moderation";
@@ -162,6 +163,8 @@ export default function Game() {
 
   const showEmote = useCallback((emotePlayerId: string, emoteId: string) => {
     const timers = emoteTimersRef.current;
+    const sound = reactionSound(emoteId);
+    if (sound) audioManager.playArcade(sound);
     const previous = timers.get(emotePlayerId);
     if (previous) clearTimeout(previous);
     setActiveEmotes((current) => ({ ...current, [emotePlayerId]: emoteId }));
@@ -295,7 +298,10 @@ export default function Game() {
       ...weekly.feats,
       ...album.feats.filter((feat) => !before.includes(feat)),
     ];
-    if (earned.length === 0 && weekly.completed.length === 0) return;
+    const hasAchievement = earned.length > 0 || weekly.completed.length > 0;
+    // Com conquista na mesma partida, um som de cada vez
+    if (album.firstWins.length > 0) setTimeout(() => audioManager.playArcade("album"), hasAchievement ? 1950 : 1200);
+    if (!hasAchievement) return;
     addFeats(earned);
     setNewFeats(earned);
     setTimeout(() => audioManager.playAchievement(), 1200);
