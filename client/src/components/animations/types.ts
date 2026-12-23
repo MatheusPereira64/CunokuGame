@@ -104,6 +104,8 @@ export interface PenaltyAnimationData {
   cards: Card[];
   deckPosition: Position;
   targetPositions: Position[];
+  /** Lugar da primeira carta comprada na mão de quem recebe. */
+  startingIndex: number;
   playerId: string;
   playerName: string;
 }

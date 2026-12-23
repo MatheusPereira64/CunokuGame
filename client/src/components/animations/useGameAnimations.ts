@@ -285,7 +285,8 @@ export function useGameAnimations({
   const animatePenalty = useCallback((
     cards: Card[],
     targetPlayerIdArg?: string,
-    startingIndex?: number
+    startingIndex?: number,
+    fromQueen = false
   ) => {
     const targetPlayer = targetPlayerIdArg ?? playerId;
     const startIdx = startingIndex ?? 0;
@@ -298,6 +299,7 @@ export function useGameAnimations({
       cards,
       deckPosition: getDeckPosition(),
       targetPositions,
+      startingIndex: startIdx,
       playerId: targetPlayer,
       playerName: getPlayerName(targetPlayer),
     };
@@ -305,7 +307,8 @@ export function useGameAnimations({
     enqueue({
       type: 'penalty',
       data,
-      priority: 0,
+      // Com a mesma prioridade do descarte, que entrou antes na fila, a carta da Rainha cai primeiro
+      priority: fromQueen ? 2 : 0,
     });
   }, [playerId, getDeckPosition, getCardPosition, getPlayerName, enqueue]);
 

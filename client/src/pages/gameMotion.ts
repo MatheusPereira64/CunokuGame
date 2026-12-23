@@ -19,7 +19,7 @@ type MotionApi = {
   animateDraw: (card: Card, source: "deck" | "discard", playerId: string) => void;
   animateDiscard: (card: Card, kind: DiscardKind, playerId: string, cardIndex?: number, isMatch?: boolean) => void;
   animateReplace: (drawn: Card, discarded: Card, handIndex: number, playerId: string) => void;
-  animatePenalty: (cards: Card[], playerId: string, startingIndex: number) => void;
+  animatePenalty: (cards: Card[], playerId: string, startingIndex: number, fromQueen: boolean) => void;
   animateDeal: () => void;
 };
 
@@ -155,11 +155,21 @@ function playPenalties(
     if (cardsAdded !== 2) return;
     const newCards = player.hand.slice(-2);
     remember(triggered, `penalty_${player.id}_${newCards[0]?.id}_${newCards[1]?.id}_${Date.now()}`, 3000, () => {
-      animatePenalty(newCards, player.id, prevPlayer.hand.length);
-      // A Rainha tem o próprio som, que sai com o aviso da jogada
-      if (!drewFromQueen(current.logs, current.players, player.id)) audioManager.playPenalty();
+      const fromQueen = drewFromQueen(current.logs, current.players, player.id);
+      animatePenalty(newCards, player.id, prevPlayer.hand.length, fromQueen);
+      // A Rainha tem o próprio som, que sai quando a carta dela cai na pilha
+      if (!fromQueen) audioManager.playPenalty();
       if (player.id === playerId) vibrate("penalty");
     });
+  });
+}
+
+/** As duas cartas da Rainha só voam depois que ela cai na pilha: até lá, o lugar delas na mão fica vazio. */
+function queenSlots(prev: GameState, current: GameState): string[] {
+  return current.players.flatMap((player, i) => {
+    const before = prev.players[i]?.hand.length ?? player.hand.length;
+    if (player.hand.length - before !== 2 || !drewFromQueen(current.logs, current.players, player.id)) return [];
+    return [`${player.id}_${before}`, `${player.id}_${before + 1}`];
   });
 }
 
@@ -177,7 +187,7 @@ export function pendingTableHolds(prev: GameState, current: GameState): { pileCa
     const { before, after } = actorOf(prev, current);
     const handIndex = before?.hand.findIndex((c) => c.id === top?.id) ?? -1;
     const replaced = !!before && !!after && after.hand.length === before.hand.length && handIndex >= 0;
-    return { pileCardIds: top ? [top.id] : [], slots: replaced && after ? [`${after.id}_${handIndex}`] : [] };
+    return { pileCardIds: top ? [top.id] : [], slots: replaced && after ? [`${after.id}_${handIndex}`] : queenSlots(prev, current) };
   }
   const shrank = current.players.some((p, i) => prev.players[i] && p.hand.length < prev.players[i].hand.length);
   return { pileCardIds: shrank && top ? [top.id] : [], slots: [] };

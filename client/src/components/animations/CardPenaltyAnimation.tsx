@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useLatest } from "./useLatest";
+import { releaseSlot, slotKey } from "./tableHold";
 import { AlertTriangle } from "lucide-react";
 import { PlayingCard } from "../PlayingCard";
 import { PenaltyAnimationData, BaseAnimationProps, DEFAULT_DURATIONS } from "./types";
@@ -24,6 +25,8 @@ export function CardPenaltyAnimation({
     cards, 
     deckPosition, 
     targetPositions, 
+    startingIndex,
+    playerId,
     playerName 
   } = data;
 
@@ -43,6 +46,11 @@ export function CardPenaltyAnimation({
       }, duration * 0.25 + (cardDelay * (index + 1)));
     });
 
+    // Cada carta aparece na mão quando termina o voo dela
+    const landingTimers = cards.map((_, index) =>
+      setTimeout(() => releaseSlot(slotKey(playerId, startingIndex + index)), duration * 0.25 + cardDelay * (index + 2)),
+    );
+
     // Fase final
     const completeTimer = setTimeout(() => {
       setPhase('complete');
@@ -53,9 +61,10 @@ export function CardPenaltyAnimation({
     return () => {
       clearTimeout(shakeTimer);
       cardTimers.forEach(t => clearTimeout(t));
+      landingTimers.forEach((timer) => clearTimeout(timer));
       clearTimeout(completeTimer);
     };
-  }, [duration, cards.length, cardDelay, onCompleteRef]);
+  }, [duration, cards.length, cardDelay, playerId, startingIndex, onCompleteRef]);
 
   if (!isVisible) return null;
 

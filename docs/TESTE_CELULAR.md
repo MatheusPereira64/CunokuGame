@@ -54,6 +54,7 @@ Precisa da conta do ranking e das chaves configuradas (ver docs/AVISOS_PUSH.md).
 
 - [ ] Selo, Vento, Rei, Coringa e Rainha têm som próprio, e todos na mesa ouvem.
 - [ ] Quando alguém mexe nas suas cartas, toca um aviso curto junto com a vibração.
+- [ ] Quando alguém usa a Rainha, o som sai junto com a carta caindo na pilha, antes das 2 cartas voarem.
 - [ ] Com a música ligada, os sons dos poderes ainda são ouvidos, sem estourar.
 
 ## 4c. Nomes, denúncia e bloqueio
