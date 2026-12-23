@@ -24,7 +24,7 @@ O ECA Digital (Lei 15.211/2025, art. 24) pede que contas de quem tem até 16 ano
 
 1. Atualize o texto nos três idiomas e a data em `client/src/content/privacyPolicy.ts`.
 2. Tabela nova com o ID da conta? Apague as linhas dela em `eraseAccount`, em `shared/accountService.ts`, e inclua uma linha no teste que procura o ID em todas as colunas do banco.
-3. Atualize o formulário de segurança dos dados no Play Console.
+3. Atualize as respostas das lojas em `docs/lojas/README.md` e nos formulários.
 
 ## Medição anônima
 

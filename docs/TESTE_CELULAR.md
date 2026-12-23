@@ -92,6 +92,11 @@ Precisa de dois aparelhos, cada um com a sua conta.
 
 ## 8. Aparência e sistema
 
+- [ ] Teclado aberto: o campo de nome e o botão continuam visíveis.
+- [ ] Receber uma ligação ou trocar de app no meio da partida: ao voltar, a mesa e o som continuam certos.
+- [ ] Fonte do sistema no tamanho grande: nada fica cortado no menu nem na mesa.
+- [ ] 15 minutos de partida: o aparelho não esquenta demais e as animações não ficam lentas.
+
 - [ ] Tema claro, escuro e o tema da estação trocam sem precisar reiniciar.
 - [ ] Música e efeitos ligam/desligam separadamente.
 - [ ] Nada fica embaixo do entalhe (notch) ou da barra de gestos, em pé e deitado.
@@ -100,3 +105,9 @@ Precisa de dois aparelhos, cada um com a sua conta.
 
 - [ ] O site abre sempre na versão mais nova (sem aviso de "nova versão para baixar").
 - [ ] Aparece o convite "experimente o app", com os links do APK e do iPhone; fechar o convite esconde por alguns dias.
+
+## Registro
+
+| Data | Versão | Aparelho e sistema | Falhou em |
+| --- | --- | --- | --- |
+| | | | |
