@@ -14,7 +14,7 @@ import {
   Wind,
   type LucideIcon,
 } from "lucide-react";
-import type { ActionKind } from "@/lib/actionFeed";
+import type { ActionKind } from "@shared/actionFeed";
 import { cn } from "@/lib/utils";
 
 export type NoticeTone = "info" | "ability" | "alert" | "penalty";

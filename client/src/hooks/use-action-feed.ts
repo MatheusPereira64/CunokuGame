@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameState } from "@shared/schema";
-import { ABILITY_KINDS, parseActionLog, seatTextKey, soundsOf, targetsViewer, type ActionEvent } from "@/lib/actionFeed";
+import { ABILITY_KINDS, parseActionLog, seatTextKey, soundsOf, targetsViewer, type ActionEvent } from "@shared/actionFeed";
 import { afterPileLanding } from "@/components/animations/tableHold";
 import type { NoticeTone, PersonalAlert, SeatNotice } from "@/components/game/seatNotice";
 import { vibrate } from "@/lib/haptics";

@@ -4,7 +4,7 @@ import { isMetricReporter, matchMetricFromState, reportMatchMetric } from "@/lib
 import { audioManager } from "@/utils/audioManager";
 import { addMatchToHistory, historyEntryFromState } from "@/lib/matchHistory";
 import { vibrate } from "@/lib/haptics";
-import { drewFromQueen } from "@/lib/actionFeed";
+import { drewFromQueen } from "@shared/actionFeed";
 import {
   hasRecordedMatchStats,
   markMatchStatsRecorded,
