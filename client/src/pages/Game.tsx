@@ -9,12 +9,13 @@ import { useGameSocket } from "@/hooks/use-game-socket";
 import { useOfflineGame } from "@/hooks/use-offline-game";
 import { useTurnWarning } from "@/hooks/use-turn-warning";
 import { GameState, Card, type GameAction } from "@shared/schema";
+import { parseActionLog } from "@shared/actionFeed";
 import { BOT_CHAT_COOLDOWN_MS, pickBotLine } from "@shared/botChat";
 import { EMPTY_TALLY, evaluateFeats, tallyAction, type FeatId, type MatchTally } from "@shared/matchFeats";
 import { coachTip, type CoachTip } from "@shared/coach";
 import { addFeats, loadFeats } from "@/lib/feats";
 import { recordBotCollection } from "@/lib/botCollection";
-import { WIND_EFFECT_ID, type TableSignal } from "@shared/emotes";
+import { botLineOf, WIND_EFFECT_ID, type TableSignal } from "@shared/emotes";
 import { JOKER_REVEAL_MS, KING_REVEAL_MS, PEEK_REVEAL_MS, revealCards, type CardReveal } from "@shared/cardPowers";
 import { clearOwnPeeks, startOwnPeek } from "@/lib/ownPeeks";
 import { specialBotOf } from "@shared/botRoster";
@@ -47,6 +48,8 @@ import { trackMatch } from "@/lib/usage";
 import { applyOfflineSession, isOpeningDeal, leftWaitingRoom, matchInProgress, pendingTableHolds, playTableAnimations, syncFinishedMatch } from "@/pages/gameMotion";
 
 const QUEUE_START_RETRY_MS = 2000;
+/** O cumprimento do bot espera a distribuição das cartas. */
+const BOT_GREETING_DELAY_MS = 2500;
 const SWAP_HIGHLIGHT_MS = 6000;
 
 /** Marca da partida offline guardada ao criar (professor, tutorial, Reflexo). */
@@ -175,7 +178,8 @@ export default function Game() {
       setTimeout(() => {
         setActiveEmotes(({ [emotePlayerId]: _removed, ...rest }) => rest);
         timers.delete(emotePlayerId);
-      }, 2500),
+        // Fala própria de bot é mais longa que um emote: fica mais tempo para dar para ler
+      }, botLineOf(emoteId) ? 4000 : 2500),
     );
   }, []);
 
@@ -608,16 +612,19 @@ export default function Game() {
   const botChatLast = useRef<Map<string, number>>(new Map());
   const botChatTimer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => {
-    const prev = botChatPrev.current;
-    botChatPrev.current = gameState ?? null;
-    if (!isOffline || inTutorial || !prev || !gameState || prev === gameState) return;
+    // Partida que acabou de abrir: conta como o começo, para um bot cumprimentar a mesa
+    const opening = !botChatPrev.current && gameState?.round === 1 && !gameState.logs.some((log) => parseActionLog(log, gameState.players));
+    const prev = opening && gameState ? { ...gameState, turnPhase: "waiting" as const } : botChatPrev.current;
+    // O jogo offline escreve no mesmo array de logs: sem a cópia, o "antes" já teria a jogada nova
+    botChatPrev.current = gameState ? { ...gameState, logs: [...gameState.logs] } : null;
+    if (!isOffline || inTutorial || !prev || !gameState) return;
     const now = Date.now();
     const line = pickBotLine(prev, gameState, Math.random, (id) => now - (botChatLast.current.get(id) ?? 0) >= BOT_CHAT_COOLDOWN_MS);
     if (!line) return;
     botChatLast.current.set(line.botId, now);
     // Um respiro depois da jogada, como alguém pensando no que dizer
     clearTimeout(botChatTimer.current);
-    botChatTimer.current = setTimeout(() => showEmote(line.botId, line.signal), 700);
+    botChatTimer.current = setTimeout(() => showEmote(line.botId, line.signal), opening ? BOT_GREETING_DELAY_MS : 700);
   }, [gameState, isOffline, inTutorial, showEmote]);
   useEffect(() => () => clearTimeout(botChatTimer.current), []);
 

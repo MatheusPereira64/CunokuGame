@@ -80,6 +80,24 @@ export type PhraseSignal = `say_${QuickPhrase}`;
 /** Tudo o que um jogador pode mandar para a mesa: emote ou frase. */
 export type TableSignal = EmoteId | PhraseSignal;
 
+/** Momentos em que um bot do elenco tem fala só dele (hit = foi atingido, attack = atingiu alguém). */
+export const BOT_LINE_KEYS = ["start", "win", "lose", "declare", "hit1", "hit2", "attack1", "attack2"] as const;
+export type BotLineKey = (typeof BOT_LINE_KEYS)[number];
+/** Fala própria de um bot: `bot_<id do elenco>_<momento>`. Só os bots mandam; de um jogador é recusada. */
+export type BotLineSignal = `bot_${string}_${BotLineKey}`;
+/** Tudo o que pode aparecer no balão de um bot. */
+export type SpokenSignal = TableSignal | BotLineSignal;
+
+export function botLineSignal(botId: string, key: BotLineKey): BotLineSignal {
+  return `bot_${botId}_${key}`;
+}
+
+/** De qual bot e momento é a fala, ou undefined se o sinal não for uma. */
+export function botLineOf(signal: string): { botId: string; key: BotLineKey } | undefined {
+  const [, botId, key] = /^bot_([a-z0-9-]+)_([a-z0-9]+)$/.exec(signal) ?? [];
+  return botId && (BOT_LINE_KEYS as readonly string[]).includes(key!) ? { botId, key: key as BotLineKey } : undefined;
+}
+
 export function phraseSignal(phrase: QuickPhrase): PhraseSignal {
   return `say_${phrase}`;
 }

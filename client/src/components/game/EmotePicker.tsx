@@ -4,6 +4,7 @@ import { Lock, Smile } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useI18n } from "@/contexts/i18n-context";
+import { botLineText } from "@/contexts/i18n-bot-lines";
 import { cn, COMPACT_ICON_BUTTON } from "@/lib/utils";
 import { EMOTE_COOLDOWN_MS, EMOTE_MOTION, EMOTES, getEmoteEmoji, phraseOf, phraseSignal, QUICK_PHRASES, type TableSignal } from "@shared/emotes";
 import { featForReward, isRewardUnlocked } from "@shared/matchFeats";
@@ -102,8 +103,9 @@ export function EmotePicker({ compact = false, onSelect }: EmotePickerProps) {
 
 /** Balão do emote; o pai precisa ser `relative`. */
 export function EmoteBubble({ emoteId, className }: { emoteId?: string; className?: string }) {
-  const { t } = useI18n();
-  const phrase = emoteId ? phraseOf(emoteId) : undefined;
+  const { t, language } = useI18n();
+  const quick = emoteId ? phraseOf(emoteId) : undefined;
+  const phrase = quick ? t(`chat.${quick}`) : emoteId && botLineText(emoteId, language);
   const emoji = emoteId && !phrase ? getEmoteEmoji(emoteId) : undefined;
   return (
     <AnimatePresence>
@@ -119,7 +121,7 @@ export function EmoteBubble({ emoteId, className }: { emoteId?: string; classNam
             className,
           )}
         >
-          {t(`chat.${phrase}`)}
+          {phrase}
         </motion.div>
       )}
       {emoji && (

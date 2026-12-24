@@ -484,6 +484,8 @@ export async function handleStartGame(
   await storage.updateGameState(roomCode, newState);
   await storage.updateRoomStatus(roomCode, "playing");
   messenger.broadcast({ type: "game_state", state: newState });
+  // Um bot cumprimenta a mesa
+  botTalk(session, messenger, { ...newState, turnPhase: "waiting" }, newState);
   scheduleBot(roomCode, newState);
 }
 

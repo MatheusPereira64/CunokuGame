@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOT_ROSTER } from "@shared/botRoster";
-import { EMOTES } from "@shared/emotes";
+import { BOT_LINE_KEYS, botLineSignal, EMOTES } from "@shared/emotes";
+import { BOT_LINES, botLineText } from "@/contexts/i18n-bot-lines";
 import { FEAT_IDS, FEAT_REWARDS } from "@shared/matchFeats";
 import { featureTranslations } from "@/contexts/i18n-features";
 import { getProfileIcon, PROFILE_ICONS, type ProfileIconId } from "./playerProfile";
@@ -17,6 +18,21 @@ describe("textos e prêmios dos bots", () => {
       }
       for (const feat of ["legend_slayer", "full_album", "snow_day"]) expect(texts[`feats.${feat}.title`] && texts[`feats.${feat}.desc`], `${lang} ${feat}`).toBeTruthy();
     }
+  });
+
+  it("todo bot tem as falas dele nos três idiomas, curtas para o balão", () => {
+    for (const lang of ["pt", "es", "en"] as const) {
+      expect(Object.keys(BOT_LINES[lang]).sort()).toEqual(BOT_ROSTER.map((b) => b.id).sort());
+      for (const bot of BOT_ROSTER) {
+        for (const key of BOT_LINE_KEYS) {
+          const text = botLineText(botLineSignal(bot.id, key), lang);
+          expect(text, `${lang} ${bot.id} ${key}`).toBeTruthy();
+          expect(text!.length, `${lang} ${bot.id} ${key}`).toBeLessThanOrEqual(32);
+        }
+        expect(botLineText(botLineSignal(bot.id, "declare"), lang), `${lang} ${bot.id}`).toContain("Cunoku");
+      }
+    }
+    expect(botLineText("say_gg", "pt")).toBeUndefined();
   });
 
   it("todo prêmio de conquista existe no jogo", () => {
