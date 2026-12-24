@@ -23,6 +23,7 @@ import { useGameAnimations } from "@/components/animations";
 import { useActionFeed } from "@/hooks/use-action-feed";
 import { useToast } from "@/hooks/use-toast";
 import { audioManager } from "@/utils/audioManager";
+import { musicBotOf } from "@/utils/gameTracks";
 import { reactionSound } from "@/lib/gameCues";
 import { vibrate } from "@/lib/haptics";
 import { rememberPlayers } from "@/lib/friends";
@@ -655,15 +656,16 @@ export default function Game() {
   // Faltando 10 segundos: som, vibração e notificação com o app em segundo plano
   useTurnWarning(gameState, !!isMyTurn, { title: t("game.timeWarningTitle"), body: t("game.timeWarningBody") });
 
-  // Música da partida
+  // Música da partida (o Imperador traz a dele)
+  const musicBot = musicBotOf(gameState?.players);
   useEffect(() => {
     if (gameState && !gameState.winnerId) {
-      audioManager.playGameMusic();
+      audioManager.playGameMusic(musicBot);
     }
     return () => {
       audioManager.stopAllMusic();
     };
-  }, [gameState?.winnerId]);
+  }, [gameState?.winnerId, musicBot]);
 
   useEffect(() => {
     syncFinishedMatch({

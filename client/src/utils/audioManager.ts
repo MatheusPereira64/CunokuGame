@@ -4,25 +4,19 @@
  */
 
 import { randomFloat } from "@shared/secureRandom";
+import { tracksFor } from "./gameTracks";
 import { renderArcadeSound, type ArcadeSound } from "./arcadeSounds";
 import { renderPowerSound, type PowerSound } from "./powerSounds";
 
 const MENU_TRACK_FILE = "/audio/soundtrack/menu.mp3";
-/** Cada partida sorteia uma destas faixas. As chances somam 1. */
-const GAME_TRACKS = [
-  { file: "/audio/soundtrack/match-pai-de-familia.mp3", chance: 0.2 },
-  { file: "/audio/soundtrack/match-frenzy.mp3", chance: 0.2 },
-  { file: "/audio/soundtrack/match-brisa-de-bambu.mp3", chance: 0.3 },
-  { file: "/audio/soundtrack/match-festival-das-lanternas.mp3", chance: 0.3 },
-] as const;
 
-function drawGameTrack(): string {
+function drawTrack(tracks: ReturnType<typeof tracksFor>): string {
   let left = randomFloat();
-  for (const { file, chance } of GAME_TRACKS) {
+  for (const { file, chance } of tracks) {
     if (left < chance) return file;
     left -= chance;
   }
-  return GAME_TRACKS[GAME_TRACKS.length - 1]!.file;
+  return tracks[tracks.length - 1]!.file;
 }
 
 function isAbortError(err: unknown): boolean {
@@ -156,12 +150,13 @@ class AudioManager {
   }
 
   /**
-   * Toca a música da partida
+   * Toca a música da partida; com um bot de trilha própria na mesa, a dele
    */
-  playGameMusic(): void {
+  playGameMusic(musicBotId?: string): void {
+    const tracks = tracksFor(musicBotId);
     // Sorteia só ao começar: chamadas repetidas na mesma partida mantêm a faixa
-    const current = GAME_TRACKS.find((track) => track.file === this.desiredTrack)?.file;
-    this.startTrack(current ?? drawGameTrack());
+    const current = tracks.find((track) => track.file === this.desiredTrack)?.file;
+    this.startTrack(current ?? drawTrack(tracks));
   }
 
   /**

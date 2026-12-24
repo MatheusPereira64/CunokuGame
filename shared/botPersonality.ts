@@ -50,6 +50,7 @@ export const BOT_PERSONALITIES: Record<string, BotPersonality> = {
   "rei-dragao": { ...CALM, loves: ["swap", "queen", "jack"], loveRate: 1, gambleRate: 1, gambleMax: 5, boldness: 1 },
   rainha: { ...CALM, loves: ["queen", "peekOwn"], loveRate: 1, gambleRate: 1, gambleMax: 5, boldness: 1.5 },
   zyx: { ...CALM, loves: ["peekOpponent", "swap", "peekOwn"], loveRate: 1, gambleRate: 1, gambleMax: 5, boldness: 0.5 },
+  imperador: { ...CALM, loves: ["king", "queen", "seal"], loveRate: 0.9, gambleRate: 1, gambleMax: 5 },
   // Natal
   floco: { ...CALM, loves: ["seal"], loveRate: 0.6, gambleRate: 0.2, gambleMax: 4 },
 };

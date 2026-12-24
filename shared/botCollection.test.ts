@@ -47,7 +47,7 @@ describe("álbum de bots", () => {
   it("prêmios: um lendário, o Floco e o álbum completo", () => {
     expect(collectionFeats({ rainha: { met: 3, beaten: 1 } })).toEqual(["legend_slayer"]);
     expect(collectionFeats({ floco: { met: 1, beaten: 1 } })).toEqual(["snow_day"]);
-    expect(beatenCount(all())).toBe(20);
+    expect(beatenCount(all())).toBe(21);
     // O Floco é um bônus: não precisa dele para completar
     expect(collectionFeats(all())).toEqual(["legend_slayer", "full_album"]);
     const { bingo: _bingo, ...missing } = all();

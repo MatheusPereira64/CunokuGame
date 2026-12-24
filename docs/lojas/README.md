@@ -43,7 +43,7 @@ Blefe e memória com amigos
 **Texto promocional (App Store, até 170)**
 
 ```text
-Troque, espie, sele e embaralhe. Jogue com amigos por link, na fila rápida ou contra 20 bots com personalidade. Sem anúncios e sem compras.
+Troque, espie, sele e embaralhe. Jogue com amigos por link, na fila rápida ou contra 21 bots com personalidade. Sem anúncios e sem compras.
 ```
 
 **Palavras-chave (App Store, até 100)**
@@ -75,7 +75,7 @@ JOGUE DO SEU JEITO
 • Tutorial guiado para aprender jogando
 
 BOTS COM PERSONALIDADE
-São 20 bots com nome, rosto, raridade e jeito próprio de jogar. Quem você vence entra no seu álbum.
+São 21 bots com nome, rosto, raridade e jeito próprio de jogar. Quem você vence entra no seu álbum.
 
 COMPETIÇÃO E COLEÇÃO
 • Desafio diário e liga semanal
@@ -108,7 +108,7 @@ Farol y memoria con amigos
 **Texto promocional (App Store)**
 
 ```text
-Cambia, espía, sella y baraja. Juega con amigos por enlace, en la cola rápida o contra 20 bots con personalidad. Sin anuncios y sin compras.
+Cambia, espía, sella y baraja. Juega con amigos por enlace, en la cola rápida o contra 21 bots con personalidad. Sin anuncios y sin compras.
 ```
 
 **Palabras clave (App Store)**
@@ -140,7 +140,7 @@ JUEGA A TU MANERA
 • Tutorial guiado para aprender jugando
 
 BOTS CON PERSONALIDAD
-Son 20 bots con nombre, cara, rareza y forma propia de jugar. A quien vences entra en tu álbum.
+Son 21 bots con nombre, cara, rareza y forma propia de jugar. A quien vences entra en tu álbum.
 
 COMPETICIÓN Y COLECCIÓN
 • Desafío diario y liga semanal
@@ -173,7 +173,7 @@ Bluff and memory with friends
 **Promotional text (App Store)**
 
 ```text
-Swap, peek, seal and shuffle. Play with friends by link, in the quick queue or against 20 bots with personality. No ads and no purchases.
+Swap, peek, seal and shuffle. Play with friends by link, in the quick queue or against 21 bots with personality. No ads and no purchases.
 ```
 
 **Keywords (App Store)**
@@ -205,7 +205,7 @@ PLAY YOUR WAY
 • Guided tutorial to learn by playing
 
 BOTS WITH PERSONALITY
-20 bots with their own name, face, rarity and way of playing. The ones you beat join your album.
+21 bots with their own name, face, rarity and way of playing. The ones you beat join your album.
 
 COMPETITION AND COLLECTION
 • Daily challenge and weekly league

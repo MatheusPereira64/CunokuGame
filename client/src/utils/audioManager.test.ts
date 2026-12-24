@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { musicBotOf } from "./gameTracks";
 
 /** Imita a política de iOS/Safari: o elemento só toca depois de tocar dentro de um gesto. */
 let inGesture = false;
@@ -116,6 +117,28 @@ describe("sorteio da música da partida", () => {
     const { music } = await start(random);
     expect(playing(music)).toBe(file);
     expect(existsSync(`client/public/audio/soundtrack/${file}`)).toBe(true);
+  });
+
+  it.each([
+    [0.49, "bot-imperador-shenyang.mp3"],
+    [0.51, "bot-imperador-chinatown.mp3"],
+  ])("com o Imperador na mesa, sorteio %f toca %s", async (random, file) => {
+    const { audioManager, music } = await start(random);
+    audioManager.stopAllMusic();
+    audioManager.playGameMusic("imperador");
+    await flush();
+    expect(playing(music)).toBe(file);
+    expect(existsSync(`client/public/audio/soundtrack/${file}`)).toBe(true);
+    // Na partida seguinte, sem ele, volta a trilha comum
+    audioManager.playGameMusic(undefined);
+    await flush();
+    expect(playing(music)).toMatch(/^match-/);
+  });
+
+  it("só o Imperador traz música própria, e só como bot", () => {
+    expect(musicBotOf([{ isBot: false }, { isBot: true, botId: "mimi" }, { isBot: true, botId: "imperador" }])).toBe("imperador");
+    expect(musicBotOf([{ isBot: false, botId: "imperador" }, { isBot: true, botId: "rainha" }])).toBeUndefined();
+    expect(musicBotOf(undefined)).toBeUndefined();
   });
 
   it("mantém a faixa na mesma partida e sorteia de novo na seguinte", async () => {

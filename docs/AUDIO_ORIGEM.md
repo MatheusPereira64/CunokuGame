@@ -13,6 +13,18 @@ As notas e os instrumentos estão em [`script/music/compose.py`](../script/music
 python script/music/compose.py musicas
 ```
 
+## Com licença aberta
+
+Baixadas em 24/12/2026 dos sites dos autores. A licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) permite uso comercial, em aplicativos e com edição, e **pede crédito**: ele está na página de Suporte do jogo (`client/src/pages/Support.tsx`). Tocam só quando o Imperador Han está na mesa.
+
+| Arquivo | Música | Autor | De onde veio |
+| --- | --- | --- | --- |
+| `soundtrack/bot-imperador-shenyang.mp3` | Shenyang (ISRC USUAN1600066) | Kevin MacLeod | [incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600066) |
+| `soundtrack/bot-imperador-chinatown.mp3` | Chinatown (Healing), versão em loop | PeriTune | [peritune.com](https://peritune.com/blog/2017/06/22/chinatown/) |
+
+- **O que mudou:** volume igualado ao das outras músicas, MP3 de 128 kbps e, em Shenyang, o silêncio do fim cortado.
+- **PeriTune:** as [regras do site](https://peritune.com/about/) mudaram em março de 2026, mas as músicas publicadas até fevereiro de 2026 continuam em CC BY 4.0. Esta é de 2017.
+
 ## Arquivos de fora
 
 Situação em 23/12/2026, pelas informações gravadas nos arquivos originais do repositório (antes da compressão de 20/12). A busca na internet não achou nenhuma página que libere o uso deles.

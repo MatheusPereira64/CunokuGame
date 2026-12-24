@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { BruteIcon } from "@/components/icons/BruteIcon";
+import { EmperorIcon } from "@/components/icons/EmperorIcon";
 import {
   GiSamuraiHelmet,
   GiNinjaHead,
@@ -165,7 +166,7 @@ export const PROFILE_ICONS: { id: ProfileIconId; group: ProfileIconGroup; Icon: 
 ];
 
 /** Rostos só de bots: aparecem na mesa, mas não na escolha de ícone do perfil. */
-const BOT_ONLY_ICONS: Record<string, ProfileIconComponent | undefined> = { snowman: GiSnowman };
+const BOT_ONLY_ICONS: Record<string, ProfileIconComponent | undefined> = { snowman: GiSnowman, emperor: EmperorIcon };
 
 export const PROFILE_ACCENTS: {
   id: ProfileAccent;

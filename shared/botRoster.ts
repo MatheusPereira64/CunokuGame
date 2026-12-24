@@ -40,6 +40,7 @@ export const BOT_ROSTER: readonly BotProfile[] = [
   { id: "rei-dragao", name: "Rei Dragão", iconId: "dragon", accent: "amber", rarity: "legendary" },
   { id: "rainha", name: "A Rainha", iconId: "crown", accent: "amber", rarity: "legendary" },
   { id: "zyx", name: "Zyx", iconId: "alien", accent: "emerald", rarity: "legendary" },
+  { id: "imperador", name: "Imperador Han", iconId: "emperor", accent: "red", rarity: "legendary" },
   // Evento de Natal: só em dezembro
   { id: "floco", name: "Floco", iconId: "snowman", accent: "blue", rarity: "seasonal", month: 11 },
 ];
